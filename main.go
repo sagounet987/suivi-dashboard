@@ -34,9 +34,11 @@ import (
 
 const (
 	Port    = 8642
-	Version = "1.0.0"
 	maxFile = 200 << 20 // 200 Mo par fichier
 )
+
+// Version : remplacée à la fabrication par GitHub (étiquette vX.Y.Z).
+var Version = "1.1.0"
 
 //go:embed web/index.html
 var indexHTML []byte
@@ -52,7 +54,12 @@ func main() {
 	defDir := defaultDataDir()
 	flag.StringVar(&dataDir, "data", defDir, "dossier des données")
 	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir le navigateur")
+	apresMaj := flag.Bool("apres-maj", false, "redémarrage après une mise à jour")
 	flag.Parse()
+	if *apresMaj {
+		*noBrowser = true // la fenêtre est déjà ouverte : elle se recharge toute seule
+	}
+	go cleanupOldExe()
 	initConsole()
 
 	fmt.Println("==============================================")
@@ -63,6 +70,11 @@ func main() {
 	appURL := fmt.Sprintf("http://127.0.0.1:%d/", Port)
 
 	ln, err := net.Listen("tcp", addr)
+	for i := 0; err != nil && *apresMaj && i < 40; i++ {
+		// l'ancienne version est en train de se fermer
+		time.Sleep(250 * time.Millisecond)
+		ln, err = net.Listen("tcp", addr)
+	}
 	if err != nil {
 		// Déjà lancé ? On rouvre simplement la fenêtre.
 		if alreadyRunning() {
@@ -95,6 +107,7 @@ func main() {
 	mux.HandleFunc("/api/arrivees", apiArrivees)
 	mux.HandleFunc("/api/arrivees/", apiArrivee)
 	mux.HandleFunc("/api/backup", apiBackup)
+	mux.HandleFunc("/api/maj", apiMaj)
 
 	srv := &http.Server{Handler: guard(mux), ReadHeaderTimeout: 10 * time.Second}
 

@@ -19,7 +19,10 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Compiler pour Windows
-        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o SuiviEntreprises.exe .
+        run: |
+          V=1.0.0-dev
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; fi
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Version=$V" -o SuiviEntreprises.exe .
       - name: Préparer le zip
         run: |
           mkdir paquet
@@ -34,4 +37,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" SuiviEntreprises.zip --title "Suivi entreprises $GITHUB_REF_NAME" --notes "Télécharger **SuiviEntreprises.zip** ci-dessous, clic droit > Extraire tout, puis lancer SuiviEntreprises.exe. Vos données ne sont pas dans ce fichier : elles restent sur votre PC."
+        run: |
+          gh release create "$GITHUB_REF_NAME" SuiviEntreprises.zip --title "Suivi entreprises $GITHUB_REF_NAME" --notes-file scripts/notes-version.md
