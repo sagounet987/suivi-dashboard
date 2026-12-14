@@ -1,0 +1,33 @@
+﻿SUIVI ENTREPRISES - version application (1.1.0)
+=================================================
+
+CONTENU
+  SuiviEntreprises.exe  le logiciel (double-clic pour l'ouvrir)
+  import-acte.ps1       lit la fenêtre « Acte médical » et envoie la visite au logiciel
+  lancer-import.bat     lance import-acte.ps1 par double-clic
+
+INSTALLATION
+  1. Clic droit sur le .zip > Extraire tout, vers un dossier local NON synchronisé
+     (pas OneDrive), par exemple C:\Users\<vous>\SuiviEntreprises-programme
+  2. Double-clic sur SuiviEntreprises.exe
+     - Si Windows affiche « Windows a protégé votre ordinateur » :
+       Informations complémentaires > Exécuter quand même.
+     - Une fenêtre noire s'ouvre : laissez-la ouverte (réduisez-la). La fermer arrête le logiciel.
+     - Le logiciel s'ouvre dans sa propre fenêtre Chrome.
+  3. Premier écran : « Récupérer mes données de l'ancienne version »
+     > choisissez votre ancien dossier Suivi entreprises (celui avec suivi-entreprises.json).
+     Les données ET tous les mails/PDF sont copiés dans le logiciel. L'ancien dossier n'est pas modifié.
+
+OÙ SONT LES DONNÉES ?
+  %LOCALAPPDATA%\SuiviEntreprises\suivi.db   (sur ce PC uniquement, rien sur internet)
+  Sauvegarde automatique chaque jour dans %LOCALAPPDATA%\SuiviEntreprises\Sauvegardes (14 jours).
+  Réglages > « Télécharger une sauvegarde complète » pour en garder une copie ailleurs.
+
+IMPORT DE L'ACTE
+  Acte ouvert (onglet « Détail de l'acte »), Ctrl+Alt+S (ou double-clic sur lancer-import.bat).
+  Si le logiciel est fermé, le script l'ouvre tout seul.
+  Votre raccourci Ctrl+Alt+S actuel continue de marcher s'il pointe vers lancer-import.bat
+  ou import-acte.ps1 de CE dossier (sinon, recréez-le).
+
+MISES À JOUR
+  Remplacer SuiviEntreprises.exe par la nouvelle version (logiciel fermé). Les données ne bougent pas.
