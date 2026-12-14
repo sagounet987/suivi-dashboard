@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi entreprises</title>
+<style>
+:root{
+  --bg:#f4f5f7; --side:#ebedf0; --card:#fff; --ink:#1f2430; --muted:#6b7280; --line:#e3e6ea;
+  --accent:#7719aa; --accent-bg:#f3e8fa;
+  --red:#c0262d; --red-bg:#fdecec; --amber:#b25e09; --amber-bg:#fff3e3;
+  --green:#127a43; --green-bg:#e6f5ec; --blue:#1b5fc1; --blue-bg:#e9f0fc; --grey:#4b5563; --grey-bg:#eef0f2;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit}
+.app{display:grid;grid-template-columns:250px 1fr;height:100vh}
+/* --- Barre latérale --- */
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side-top{padding:14px 12px 8px}
+.side-title{font-weight:700;font-size:15px;margin:0 4px 10px}
+.side-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink);border:0;background:none;width:100%;text-align:left}
+.side-item:hover{background:rgba(0,0,0,.05)}
+.side-item.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.side-search{width:100%;margin:6px 0 4px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}
+.side-list{flex:1;overflow:auto;padding:4px 12px}
+.side-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 10px 4px}
+.ent-bar{width:5px;height:18px;border-radius:3px;flex:none}
+.side-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-item.drop{outline:2px dashed var(--accent);background:var(--accent-bg)}
+.cnt{font-size:11px;font-weight:700;border-radius:10px;padding:0 7px;line-height:18px}
+.cnt.r{background:var(--red);color:#fff} .cnt.a{background:var(--amber-bg);color:var(--amber)}
+.side-bottom{padding:8px 12px 12px;border-top:1px solid var(--line)}
+.side-bottom .small{padding:0 10px}
+/* --- Contenu --- */
+main{overflow:auto;min-height:0;position:relative}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 28px 60px}
+h1{font-size:24px;margin:0;font-weight:700}
+.sub{color:var(--muted);margin-top:2px}
+.head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.head .grow{flex:1}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{background:none;border:0;padding:9px 14px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .cnt{margin-left:4px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:#c9ccd2}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn.ok{color:var(--green)} .btn.danger{color:var(--red)}
+.btn.ghost{border-color:transparent;background:none}
+.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .grow{flex:1}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.b{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b.red{background:var(--red-bg);color:var(--red)} .b.amber{background:var(--amber-bg);color:var(--amber)}
+.b.green{background:var(--green-bg);color:var(--green)} .b.blue{background:var(--blue-bg);color:var(--blue)} .b.grey{background:var(--grey-bg);color:var(--grey)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:1fr}.app{grid-template-columns:200px 1fr}}
+/* --- Timeline --- */
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.quick .btn{padding:8px 13px}
+.dropzone{border:2px dashed #cfd3da;border-radius:12px;padding:14px;text-align:center;color:var(--muted);margin-bottom:16px;cursor:pointer;background:#fafbfc}
+.dropzone:hover,.dropzone.over{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.month{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 6px}
+.ev{display:grid;grid-template-columns:64px 30px 1fr auto;gap:6px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer}
+.ev:hover{border-color:#c9ccd2}
+.ev.auto{background:#fbfbfc}
+.ev .hidebtn{opacity:0;align-self:start;color:var(--muted);font-weight:600}
+.ev:hover .hidebtn{opacity:1}
+.ev.masque{opacity:.5;border-style:dashed}
+.ev.masque .hidebtn{opacity:1}
+.ev-date{font-weight:700;font-size:13px;padding-top:1px}
+.ev-ico{font-size:17px;line-height:1.2}
+.ev-t{font-weight:600}
+.ev-t .muted{font-weight:400;font-size:12.5px}
+.ev-x{color:#4b5260;font-size:13px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.file{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#f7f8fa;border-radius:7px;padding:2px 8px;font-size:12.5px;cursor:pointer;max-width:340px}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file:hover{border-color:var(--accent);color:var(--accent)}
+.file .x{color:var(--red);font-weight:700;margin-left:4px}
+/* --- Listes / tableaux --- */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:#fafbfc}
+.todo{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.todo.late{box-shadow:inset 4px 0 0 var(--red)}
+.todo.soon{box-shadow:inset 4px 0 0 var(--amber)}
+.todo .dt{width:96px;flex:none}
+.todo .dt b{display:block}
+.todo .what{flex:1;min-width:0}
+.todo .acts{display:flex;gap:6px;flex:none}
+.entchip{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;cursor:pointer;background:none;border:0;padding:0;color:var(--ink)}
+.entchip i{width:4px;height:13px;border-radius:2px;display:inline-block}
+.sec{font-weight:700;margin:16px 0 8px;display:flex;gap:8px;align-items:center}
+.empty{color:var(--muted);padding:6px 0 12px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px}
+.kv .k{color:var(--muted);font-size:12.5px}
+.contact{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.contact:last-child{border-bottom:0}
+.contact .grow{flex:1}
+/* --- Dialogues --- */
+dialog{border:0;border-radius:14px;padding:0;width:min(680px,96vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog.wide{width:min(860px,96vw)}
+dialog::backdrop{background:rgba(20,24,35,.45)}
+dialog form{padding:20px 22px}
+dialog h3{margin:0 0 12px;font-size:18px}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.f input:not([type=checkbox]),.f select,.f textarea{font:inherit;font-size:14px;font-weight:400;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%;background:#fff}
+.f textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink);background:#fff}
+.seg input{display:none}
+.seg label:has(input:checked){background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.big label{padding:10px 14px;font-size:14px}
+.hint{font-weight:400;font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center}
+.actions .grow{flex:1}
+.mailbody{white-space:pre-wrap;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:50vh;overflow:auto;font-size:13.5px}
+/* --- Écrans d'accueil --- */
+.splash{max-width:620px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px}
+.splash h1{margin-bottom:6px}
+.splash textarea{width:100%;min-height:150px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.err{background:var(--red)}
+.side-item.import-item{background:#fff4e5;color:#8a4b00;font-weight:700;margin:4px 0 8px}
+.acte-info{background:#f4f6fa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}
+.acte-info b{font-size:14px}
+.notes-brutes summary{cursor:pointer;font-size:13px}
+.nb-lignes{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px;font-size:12.5px;font-weight:400;color:var(--ink)}
+.nb-l{padding:3px 8px;cursor:pointer;white-space:pre-wrap;border-left:4px solid transparent}
+.nb-l:hover{background:#eef2ff}
+.nb-l.ctx{border-left-color:#c9ccd2;color:var(--muted)}
+.nb-l.cut{border-left-color:var(--green);background:#e8f5e9;font-weight:700}
+.nb-l.am{border-left-color:var(--green);background:#f3faf3}
+.dragging main::after{content:"Déposez ici pour ajouter au journal";position:fixed;inset:14px 14px 14px 264px;border:3px dashed var(--accent);border-radius:16px;background:rgba(119,25,170,.06);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--accent);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="filePick" multiple hidden>
+
+<script>
+"use strict";
+/* ================= Constantes ================= */
+const DATA_FILE = 'suivi-entreprises.json';
+const COLORS = ['#8b8f98', '#c2185b', '#2e9d4f', '#b98a55', '#a5168e', '#e53935', '#8e24aa', '#1e88e5', '#f4a300', '#00897b', '#5e35b1', '#6d4c41'];
+const TYPES = {
+  mail_env: { i: '✉️', l: 'Mail envoyé' },
+  mail_rec: { i: '📨', l: 'Mail reçu' },
+  visite:   { i: '🏭', l: 'Visite en entreprise' },
+  appel:    { i: '📞', l: 'Appel' },
+  reunion:  { i: '👥', l: 'CHST / réunion' },
+  note:     { i: '📝', l: 'Note' },
+  doc:      { i: '📄', l: 'Document' },
+  amen:     { i: '🛠️', l: 'Aménagement' },
+  verif:    { i: '✅', l: 'Vérification aménagement' },
+  prio:     { i: '🎯', l: 'Ordonnance de prévention' },
+  action:   { i: '🏗️', l: "Action de l'entreprise" },
+  visite_med: { i: '🩺', l: 'Visite médicale' }
+};
+const ARRIVEES = 'Arrivées';
+const MANUAL = ['mail_env', 'mail_rec', 'visite', 'appel', 'reunion', 'note', 'doc'];
+const FILTERS = [
+  ['all', 'Tout', null], ['mail', 'Mails', ['mail_env', 'mail_rec']], ['visite', 'Visites', ['visite']], ['appel', 'Appels', ['appel']],
+  ['reunion', 'CHST / réunions', ['reunion']], ['note', 'Notes & documents', ['note', 'doc']], ['action', 'Actions entreprise', ['action']], ['med', 'Visites médicales', ['visite_med']], ['amen', 'Aménagements & ordonnance', ['amen', 'verif', 'prio']]
+];
+const ETATS = {
+  verifier: { l: 'À vérifier', c: 'blue' },
+  en_place: { l: 'En place', c: 'green' },
+  partiel:  { l: 'Partiel', c: 'amber' },
+  pas:      { l: 'Pas en place', c: 'red' },
+  termine:  { l: 'Terminé', c: 'grey' }
+};
+const AUPRES = ['Salarié', 'Employeur', 'Les deux', 'Constat sur place'];
+const PRIO_ETATS = { en_cours: { l: 'En cours', c: 'blue' }, faite: { l: 'Réalisée', c: 'green' }, abandon: { l: 'Abandonnée', c: 'grey' } };
+const CATEGORIES = ['EPI', 'Équipement / matériel', 'Organisation du travail', 'Formation / information', 'Locaux / ambiances', 'DUERP / documents', 'Autre'];
+const SOURCES_ACT = ['Constaté sur place', "Déclaré par l'employeur", 'Salariés', 'CSE / CHST'];
+
+/* ================= Utilitaires ================= */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const toStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => toStr(new Date());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function addMonths(s, n) { const d = parse(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Number(n)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return toStr(d); }
+function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + Number(n)); return toStr(d); }
+const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const fmt = s => s ? parse(s).toLocaleDateString('fr-FR') : '—';
+const fmtShort = s => s ? parse(s).toLocaleDateString('fr-FR', s.slice(0, 4) === today().slice(0, 4) ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
+const monthLabel = s => { const t = parse(s).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const safeName = s => String(s || 'sans nom').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'sans nom';
+const sizeTxt = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+const fileIcon = n => /\.(msg|eml)$/i.test(n) ? '✉️' : /\.pdf$/i.test(n) ? '📕' : /\.(png|jpe?g|gif|webp|heic)$/i.test(n) ? '🖼️' : /\.(docx?|odt)$/i.test(n) ? '📘' : /\.(xlsx?|csv|ods)$/i.test(n) ? '📗' : '📄';
+function toast(msg, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 2200); }
+function dueBadge(date) {
+  const d = diffDays(today(), date);
+  if (d < 0) return `<span class="b red">En retard de ${-d} j</span>`;
+  if (d === 0) return `<span class="b red">Aujourd'hui</span>`;
+  if (d <= 7) return `<span class="b amber">Dans ${d} j</span>`;
+  return `<span class="b grey">Dans ${d} j</span>`;
+}
+
+/* ================= Stockage (dossier sur le PC, ou navigateur) ================= */
+const Store = { mode: null, dir: null, info: null };
+/* Mode « appli » (SuiviEntreprises.exe) : tout passe par le petit serveur local, base SQLite. */
+async function api(method, path, body, headers = {}) {
+  const r = await fetch(path, { method, body, headers: { 'X-Suivi': '1', ...headers } });
+  if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+  return r;
+}
+async function detectApi() {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  try { const r = await fetch('/api/info', { headers: { 'X-Suivi': '1' } }); if (!r.ok) return null; const j = await r.json(); return j.app === 'suivi-entreprises' ? j : null; }
+  catch { return null; }
+}
+function idbOpen() { return new Promise((res, rej) => { const r = indexedDB.open('suivi-entreprises', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('files'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idb(store, mode, fn) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction(store, mode); const rq = fn(tx.objectStore(store)); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }
+const kvGet = k => idb('kv', 'readonly', s => s.get(k));
+const kvSet = (k, v) => idb('kv', 'readwrite', s => s.put(v, k));
+async function dirOf(path, create) { let d = Store.dir; for (const p of path) d = await d.getDirectoryHandle(p, { create }); return d; }
+async function dirWrite(path, data) { const d = await dirOf(path.slice(0, -1), true); const fh = await d.getFileHandle(path.at(-1), { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+async function dirRead(path) { const d = await dirOf(path.slice(0, -1), false); return (await d.getFileHandle(path.at(-1))).getFile(); }
+async function dirExists(path) { try { await dirRead(path); return true; } catch { return false; } }
+
+let S = null;
+function blank() { return { version: 2, entreprises: [], events: [], amenagements: [], priorites: [], actions: [], settings: { delaiEnPlace: 6, delaiRelance: 1, delaiPremier: 1, monEmail: '', ficheMaxAns: 4 } }; }
+function normalize(s) {
+  const b = blank();
+  s = { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}) } };
+  ['entreprises', 'events', 'amenagements', 'priorites', 'actions'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  s.entreprises.forEach(e => { e.contacts = e.contacts || []; });
+  s.events.forEach(e => { e.fichiers = e.fichiers || []; });
+  s.amenagements.forEach(a => { a.historique = a.historique || []; });
+  /* Reprise de la version intermédiaire « Préconisations » : les éléments faits deviennent des actions de l'entreprise,
+     les autres redeviennent des priorités d'ordonnance. */
+  const keep = [];
+  s.priorites.forEach(p => {
+    if (p.historique === undefined && p.prioritaire === undefined) { if (!PRIO_ETATS[p.etat]) p.etat = 'en_cours'; keep.push(p); return; }
+    if (p.etat === 'fait' && !p.prioritaire) {
+      const last = (p.historique || []).at(-1);
+      s.actions.push({ id: p.id, entId: p.entId, date: p.depuis || p.debut || '', action: p.intitule, categorie: p.categorie || '', perimetre: '', source: '', prioId: '', note: [p.note, last && last.note].filter(Boolean).join('\n'), verifier: p.echeance || '', etat: 'en_place', historique: [] });
+      return;
+    }
+    keep.push({ id: p.id, entId: p.entId, intitule: p.intitule, interlocuteur: p.interlocuteur || '', echeance: p.echeance || '', note: p.note || '', etat: p.etat === 'fait' ? 'faite' : p.etat === 'clos' ? 'abandon' : 'en_cours' });
+  });
+  s.priorites = keep;
+  s.actions.forEach(a => { a.historique = a.historique || []; a.etat = a.etat || 'en_place'; });
+  return s;
+}
+/* Les lignes de timeline liées à un aménagement reprennent toujours le texte actuel de « Aménagement préconisé »
+   (jamais le contexte médical), même après modification de la fiche. */
+function syncAmEvents() {
+  let changed = false;
+  S.events.forEach(e => {
+    if (!e.amId || !['amen', 'verif'].includes(e.type)) return;
+    const a = S.amenagements.find(x => x.id === e.amId); if (!a) return;
+    let titre = e.titre, texte;
+    if (e.type === 'amen') { titre = `Aménagement préconisé — ${a.salarie}${a.poste ? ' (' + a.poste + ')' : ''}`; texte = a.amenagement; }
+    else {
+      if (e.note === undefined) { const i = (e.texte || '').indexOf('\n→ '); e.note = i >= 0 ? e.texte.slice(i + 3) : ''; changed = true; }
+      texte = [a.amenagement, e.note].filter(Boolean).join('\n→ ');
+    }
+    if (titre !== e.titre || texte !== e.texte) { e.titre = titre; e.texte = texte; changed = true; }
+  });
+  return changed;
+}
+async function loadData() {
+  if (Store.mode === 'api') { const r = await api('GET', '/api/data'); S = normalize(r.status === 204 ? blank() : await r.json()); }
+  else if (Store.mode === 'dir') {
+    try { S = normalize(JSON.parse(await (await dirRead([DATA_FILE])).text())); }
+    catch (e) { if (e.name === 'NotFoundError') S = blank(); else throw e; }
+  } else S = normalize((await kvGet('data')) || blank());
+  if (syncAmEvents()) save();
+}
+let saveTimer = null, saving = Promise.resolve(), pending = false;
+function save() {
+  pending = true; clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saving = saving.then(doSave).catch(e => { console.error(e); toast("⚠️ Enregistrement impossible : " + e.message, true); }); }, 250);
+}
+async function doSave() {
+  const txt = JSON.stringify(S, null, 1);
+  if (Store.mode === 'api') await api('PUT', '/api/data', txt, { 'Content-Type': 'application/json' });
+  else if (Store.mode === 'dir') { await dirWrite([DATA_FILE], txt); await dirWrite(['Sauvegardes', `suivi-${today()}.json`], txt); }
+  else await kvSet('data', JSON.parse(txt));
+  pending = false;
+}
+window.addEventListener('beforeunload', e => { if (pending) { e.preventDefault(); e.returnValue = ''; } });
+
+async function putFile(ent, file, prefixDate) {
+  if (Store.mode === 'api') {
+    const j = await (await api('POST', '/api/files?nom=' + encodeURIComponent(file.name), file, { 'Content-Type': file.type || 'application/octet-stream' })).json();
+    return { ref: 'db:' + j.id, name: file.name, size: file.size };
+  }
+  if (Store.mode === 'dir') {
+    const folder = safeName(ent.nom), dot = file.name.lastIndexOf('.');
+    const base = `${prefixDate || today()} - ${safeName(dot > 0 ? file.name.slice(0, dot) : file.name)}`, ext = dot > 0 ? file.name.slice(dot) : '';
+    let name = base + ext, i = 2;
+    while (await dirExists([folder, name])) name = `${base} (${i++})${ext}`;
+    await dirWrite([folder, name], file);
+    return { ref: 'dir:' + folder + '/' + name, name: file.name, size: file.size };
+  }
+  const id = uid();
+  await idb('files', 'readwrite', s => s.put(file, id));
+  return { ref: 'idb:' + id, name: file.name, size: file.size };
+}
+async function getFile(ref) {
+  if (ref.startsWith('db:')) return (await api('GET', '/api/files/' + ref.slice(3))).blob();
+  if (ref.startsWith('dir:')) return dirRead(ref.slice(4).split('/'));
+  return idb('files', 'readonly', s => s.get(ref.slice(4)));
+}
+async function delFile(ref) {
+  try {
+    if (ref.startsWith('db:')) await api('DELETE', '/api/files/' + ref.slice(3));
+    else if (ref.startsWith('dir:')) { const p = ref.slice(4).split('/'); const d = await dirOf(p.slice(0, -1), false); await d.removeEntry(p.at(-1)); }
+    else await idb('files', 'readwrite', s => s.delete(ref.slice(4)));
+  } catch (e) { console.warn(e); }
+}
+
+/* ================= Lecture des mails Outlook (.msg) et .eml ================= */
+function parseCFB(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), END = 0xFFFFFFFA;
+  if (dv.getUint32(0, true) !== 0xE011CFD0) throw new Error('format non reconnu');
+  const ss = 1 << dv.getUint16(30, true), mss = 1 << dv.getUint16(32, true);
+  const dirStart = dv.getUint32(48, true), cutoff = dv.getUint32(56, true), miniFatStart = dv.getUint32(60, true);
+  const off = s => (s + 1) * ss;
+  const fatSecs = [];
+  for (let i = 0; i < 109; i++) { const s = dv.getUint32(76 + i * 4, true); if (s < END) fatSecs.push(s); }
+  let ds = dv.getUint32(68, true), g = 0;
+  while (ds < END && g++ < 10000) { for (let i = 0; i < ss / 4 - 1; i++) { const s = dv.getUint32(off(ds) + i * 4, true); if (s < END) fatSecs.push(s); } ds = dv.getUint32(off(ds) + ss - 4, true); }
+  const fat = []; for (const s of fatSecs) for (let i = 0; i < ss / 4; i++) fat.push(dv.getUint32(off(s) + i * 4, true));
+  const chain = (start, table) => { const out = [], seen = new Set(); let s = start; while (s < END && !seen.has(s) && s < table.length + 1) { seen.add(s); out.push(s); s = table[s]; } return out; };
+  const readChain = start => { const secs = chain(start, fat), r = new Uint8Array(secs.length * ss); secs.forEach((s, i) => r.set(u8.subarray(off(s), off(s) + ss), i * ss)); return r; };
+  const db = readChain(dirStart), ddv = new DataView(db.buffer), entries = [];
+  for (let o = 0; o + 128 <= db.length; o += 128) {
+    const nl = ddv.getUint16(o + 64, true); let name = '';
+    for (let i = 0; i < Math.max(0, nl / 2 - 1); i++) name += String.fromCharCode(ddv.getUint16(o + i * 2, true));
+    entries.push({ name, type: db[o + 66], left: ddv.getUint32(o + 68, true), right: ddv.getUint32(o + 72, true), child: ddv.getUint32(o + 76, true), start: ddv.getUint32(o + 116, true), size: ddv.getUint32(o + 120, true) });
+  }
+  const root = entries[0];
+  const mini = root.start < END ? readChain(root.start) : new Uint8Array(0);
+  let miniFat = [];
+  if (miniFatStart < END) { const b = readChain(miniFatStart), v = new DataView(b.buffer); for (let i = 0; i < b.length / 4; i++) miniFat.push(v.getUint32(i * 4, true)); }
+  const readStream = e => {
+    if (e.size < cutoff) { const secs = chain(e.start, miniFat), r = new Uint8Array(secs.length * mss); secs.forEach((s, i) => r.set(mini.subarray(s * mss, s * mss + mss), i * mss)); return r.subarray(0, e.size); }
+    return readChain(e.start).subarray(0, e.size);
+  };
+  const children = idx => { const out = [], seen = new Set(); const walk = i => { if (i >= END || i >= entries.length || seen.has(i)) return; seen.add(i); out.push(entries[i]); walk(entries[i].left); walk(entries[i].right); }; walk(entries[idx].child); return out; };
+  return { entries, children, readStream };
+}
+function htmlToText(h) { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script').forEach(x => x.remove()); return (d.body?.innerText || d.body?.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+function parseMsg(buf) {
+  const c = parseCFB(buf);
+  const props = (items) => {
+    const str = id => {
+      let e = items.find(x => x.name === `__substg1.0_${id}001F`);
+      if (e) return new TextDecoder('utf-16le').decode(c.readStream(e)).replace(/\0+$/, '');
+      e = items.find(x => x.name === `__substg1.0_${id}001E`);
+      if (e) return new TextDecoder('windows-1252').decode(c.readStream(e)).replace(/\0+$/, '');
+      return '';
+    };
+    const bin = id => { const e = items.find(x => x.name === `__substg1.0_${id}0102`); return e ? c.readStream(e) : null; };
+    return { str, bin };
+  };
+  const top = c.children(0), P = props(top);
+  let date = null;
+  const pe = top.find(x => x.name === '__properties_version1.0');
+  if (pe) {
+    const b = c.readStream(pe), v = new DataView(b.buffer, b.byteOffset, b.byteLength), found = {};
+    for (let o = 32; o + 16 <= b.length; o += 16) {
+      const tag = v.getUint32(o, true);
+      if (tag === 0x00390040 || tag === 0x0E060040) found[tag] = new Date(Number(v.getBigUint64(o + 8, true) / 10000n) - 11644473600000);
+    }
+    date = found[0x00390040] || found[0x0E060040] || null;
+  }
+  let body = P.str('1000');
+  if (!body) { const h = P.str('1013') || (P.bin('1013') ? new TextDecoder('utf-8').decode(P.bin('1013')) : ''); if (h) body = htmlToText(h); }
+  const attachments = top.filter(x => x.type === 1 && x.name.startsWith('__attach_version1.0_')).map(a => {
+    const ap = props(c.children(c.entries.indexOf(a)));
+    return ap.str('3707') || ap.str('3704') || 'pièce jointe';
+  });
+  return {
+    subject: P.str('0037'), from: P.str('0C1A'), fromEmail: P.str('5D01') || P.str('0C1F'),
+    to: P.str('0E04'), cc: P.str('0E03'), date, body: (body || '').trim(), attachments
+  };
+}
+function decodeMime(s) {
+  return s.replace(/=\?([^?]+)\?([BQbq])\?([^?]*)\?=\s*/g, (_, cs, enc, data) => {
+    try {
+      const raw = enc.toUpperCase() === 'B' ? atob(data) : data.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+      return new TextDecoder(cs).decode(Uint8Array.from(raw, ch => ch.charCodeAt(0)));
+    } catch { return data; }
+  });
+}
+function decodeBody(txt, enc, cs) {
+  enc = (enc || '').toLowerCase();
+  let bytes;
+  if (enc === 'base64') { try { bytes = Uint8Array.from(atob(txt.replace(/\s+/g, '')), c => c.charCodeAt(0)); } catch { return txt; } }
+  else if (enc === 'quoted-printable') { const t = txt.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))); bytes = Uint8Array.from(t, c => c.charCodeAt(0) & 255); }
+  else return txt;
+  try { return new TextDecoder(cs || 'utf-8').decode(bytes); } catch { return new TextDecoder('utf-8').decode(bytes); }
+}
+function parseEml(text) {
+  const split = t => { const i = t.search(/\r?\n\r?\n/); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i).replace(/^\r?\n\r?\n/, '')]; };
+  const hdr = (h, name) => { const m = h.replace(/\r?\n[ \t]+/g, ' ').match(new RegExp('^' + name + ':\\s*(.*)$', 'im')); return m ? m[1].trim() : ''; };
+  const [head, rest] = split(text);
+  const attachments = [];
+  const walk = (h, b) => {
+    const ct = hdr(h, 'Content-Type') || 'text/plain', enc = hdr(h, 'Content-Transfer-Encoding'), cs = (ct.match(/charset="?([^";]+)/i) || [])[1];
+    const disp = hdr(h, 'Content-Disposition'), fn = (disp.match(/filename="?([^";]+)/i) || ct.match(/name="?([^";]+)/i) || [])[1];
+    if (/^multipart\//i.test(ct)) {
+      const bd = (ct.match(/boundary="?([^";]+)"?/i) || [])[1]; if (!bd) return null;
+      const parts = b.split('--' + bd).slice(1).filter(p => !p.startsWith('--'));
+      let plain = null, html = null;
+      for (const p of parts) { const [ph, pb] = split(p.replace(/^\r?\n/, '')); const r = walk(ph, pb); if (r && r.plain && !plain) plain = r.plain; if (r && r.html && !html) html = r.html; }
+      return { plain, html };
+    }
+    if (fn && /attachment|inline/i.test(disp || 'attachment') && !/^text\/(plain|html)/i.test(ct)) { attachments.push(decodeMime(fn)); return null; }
+    if (/^text\/plain/i.test(ct)) return { plain: decodeBody(b, enc, cs) };
+    if (/^text\/html/i.test(ct)) return { html: decodeBody(b, enc, cs) };
+    if (fn) attachments.push(decodeMime(fn));
+    return null;
+  };
+  const r = walk(head, rest) || {};
+  const d = hdr(head, 'Date'), dd = d ? new Date(d) : null;
+  const from = decodeMime(hdr(head, 'From'));
+  return { subject: decodeMime(hdr(head, 'Subject')), from, fromEmail: (from.match(/[\w.+-]+@[\w.-]+/) || [''])[0], to: decodeMime(hdr(head, 'To')), cc: decodeMime(hdr(head, 'Cc')), date: dd && !isNaN(dd) ? dd : null, body: (r.plain || (r.html ? htmlToText(r.html) : '')).trim(), attachments };
+}
+async function readMail(file) {
+  try {
+    if (/\.msg$/i.test(file.name)) return parseMsg(await file.arrayBuffer());
+    if (/\.eml$/i.test(file.name)) return parseEml(await file.text());
+  } catch (e) { console.warn('Lecture du mail impossible', e); }
+  return null;
+}
+
+/* ================= Logique ================= */
+const ent = id => S.entreprises.find(e => e.id === id);
+const entName = id => ent(id)?.nom || '?';
+const entColor = id => ent(id)?.couleur || '#999';
+function dues(entId) {
+  const out = [];
+  S.amenagements.forEach(a => {
+    if (a.etat === 'termine') return;
+    if (a.prochaine) out.push({ k: 'am', date: a.prochaine, entId: a.entId, o: a });
+    if (a.finTemp && a.finTemp >= addDays(today(), -30) && a.finTemp !== a.prochaine) out.push({ k: 'fin', date: a.finTemp, entId: a.entId, o: a });
+  });
+  S.events.forEach(e => { if (e.relance && !e.relanceFaite) out.push({ k: 'rel', date: e.relance, entId: e.entId, o: e }); });
+  S.priorites.forEach(p => { if (p.etat === 'en_cours' && p.echeance) out.push({ k: 'prio', date: p.echeance, entId: p.entId, o: p }); });
+  S.actions.forEach(a => { if (a.etat === 'en_place' && a.verifier) out.push({ k: 'act', date: a.verifier, entId: a.entId, o: a }); });
+  return out.filter(x => !entId || x.entId === entId).sort((a, b) => a.date < b.date ? -1 : 1);
+}
+function addEvent(o) { const e = { id: uid(), fichiers: [], texte: '', date: today(), ...o }; S.events.push(e); return e; }
+function ficheBadge(e) {
+  if (!e.ficheDate) return '<span class="b red">Absente</span>';
+  if (diffDays(e.ficheDate, today()) / 365.25 > S.settings.ficheMaxAns) return `<span class="b amber">${fmt(e.ficheDate)} · à actualiser</span>`;
+  return `<span class="b green">${fmt(e.ficheDate)}</span>`;
+}
+
+/* ================= Navigation & rendu ================= */
+let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '' };
+function go(o) {
+  Object.assign(R, o); render(); $('main') && ($('main').scrollTop = 0);
+  if (R.page === 'settings' && Store.mode === 'api') detectApi().then(i => { if (i) { Store.info = i; if (R.page === 'settings' && !dlg.open) render(); } });
+}
+
+function render() {
+  if (!S) return;
+  const t = today();
+  const all = dues();
+  const nTodo = all.filter(x => x.date <= addDays(t, 7)).length;
+  const nLate = all.filter(x => x.date <= t).length;
+  document.title = (nLate ? `(${nLate}) ` : '') + 'Suivi entreprises';
+  const ents = S.entreprises.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  $('#root').innerHTML = `<div class="app">
+  <aside>
+    <div class="side-top">
+      <div class="side-title">📒 Suivi entreprises</div>
+      <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      ${Imports.length ? `<button class="side-item import-item" data-act="importActe">🩺 <span class="nm">Visite${Imports.length > 1 ? 's' : ''} à importer</span><span class="cnt r">${Imports.length}</span></button>` : ''}
+      <input class="side-search" id="q" placeholder="🔍 Rechercher partout…" value="${esc(R.q)}">
+    </div>
+    <div class="side-list">
+      <div class="side-label">Entreprises</div>
+      ${ents.map(e => { const d = all.filter(x => x.entId === e.id), l = d.filter(x => x.date <= t).length, w = d.filter(x => x.date > t && x.date <= addDays(t, 7)).length;
+        return `<button class="side-item ${R.page === 'ent' && R.ent === e.id ? 'on' : ''}" data-act="ent" data-id="${e.id}" data-drop="${e.id}"><span class="ent-bar" style="background:${e.couleur}"></span><span class="nm">${esc(e.nom)}</span>${l ? `<span class="cnt r">${l}</span>` : w ? `<span class="cnt a">${w}</span>` : ''}</button>`; }).join('')}
+      <button class="side-item" data-act="newEnt" style="color:var(--accent)">＋ <span class="nm">Nouvelle entreprise</span></button>
+    </div>
+    <div class="side-bottom">
+      <button class="side-item ${R.page === 'settings' ? 'on' : ''}" data-act="go" data-page="settings">⚙️ <span class="nm">Réglages</span></button>
+      <div class="small muted">${Store.mode === 'api' ? '🗄️ Base locale (ce PC)' : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
+    </div>
+  </aside>
+  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : pageTodo()}</div></main>
+  </div>`;
+  const q = $('#q');
+  q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
+/* ---------- Page À faire ---------- */
+function todoRow(x, showEnt = true) {
+  const t = today(), late = x.date <= t, soon = !late && x.date <= addDays(t, 7);
+  let ico, what, acts;
+  if (x.k === 'am') {
+    const a = x.o; ico = '🛠️';
+    what = `<b>Revérifier l'aménagement</b> — ${esc(a.salarie)}${a.poste ? ' · ' + esc(a.poste) : ''}<div class="small muted">${esc(a.amenagement)} · état actuel : ${ETATS[a.etat].l}</div>`;
+    acts = `<button class="btn sm pri" data-act="verif" data-id="${a.id}">Vérifié…</button>`;
+  } else if (x.k === 'fin') {
+    const a = x.o; ico = '⏳';
+    what = `<b>Fin de l'aménagement temporaire</b> — ${esc(a.salarie)}<div class="small muted">${esc(a.amenagement)}</div>`;
+    acts = `<button class="btn sm pri" data-act="verif" data-id="${a.id}">Faire le point…</button>`;
+  } else if (x.k === 'rel') {
+    const e = x.o; ico = TYPES[e.type]?.i || '🔁';
+    what = `<b>Relancer</b> — ${esc(e.titre || TYPES[e.type]?.l)}<div class="small muted">${TYPES[e.type]?.l} du ${fmt(e.date)}</div>`;
+    acts = `<button class="btn sm ok" data-act="relDone" data-id="${e.id}">✓ Fait</button><button class="btn sm" data-act="relPlus" data-id="${e.id}">+7 j</button>`;
+  } else if (x.k === 'act') {
+    const a = x.o; ico = '🏗️';
+    what = `<b>Toujours en place ?</b> — ${esc(a.action)}${a.perimetre ? ' · ' + esc(a.perimetre) : ''}<div class="small muted">Action de l'entreprise, en place depuis le ${fmt(a.date)}</div>`;
+    acts = `<button class="btn sm pri" data-act="actCheck" data-id="${a.id}">Vérifié…</button>`;
+  } else {
+    const p = x.o; ico = '🎯';
+    what = `<b>Échéance de l'ordonnance</b> — ${esc(p.intitule)}<div class="small muted">${p.interlocuteur ? 'Interlocuteur : ' + esc(p.interlocuteur) : ''}</div>`;
+    acts = `<button class="btn sm ok" data-act="prioDone" data-id="${p.id}">✓ Réalisée</button><button class="btn sm" data-act="prioPlus" data-id="${p.id}">+1 mois</button>`;
+  }
+  return `<div class="todo ${late ? 'late' : soon ? 'soon' : ''}">
+    <div class="dt"><b>${fmt(x.date)}</b>${dueBadge(x.date)}</div>
+    <div style="font-size:18px">${ico}</div>
+    <div class="what">${showEnt ? `<button class="entchip" data-act="ent" data-id="${x.entId}"><i style="background:${entColor(x.entId)}"></i>${esc(entName(x.entId))}</button><br>` : ''}${what}</div>
+    <div class="acts">${acts}</div></div>`;
+}
+function pageTodo() {
+  const t = today(), all = dues();
+  const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7)), later = all.filter(x => x.date > addDays(t, 7) && x.date <= addDays(t, 45));
+  const nMasq = S.events.filter(x => x.masque).length;
+  const recent = S.events.filter(x => R.showHidden || !x.masque).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1).slice(0, 12);
+  if (!S.entreprises.length) return `<div class="card"><h2>Bienvenue 👋</h2><p>Commencez par créer une entreprise dans la colonne de gauche.</p><button class="btn pri" data-act="newEnt">＋ Nouvelle entreprise</button></div>`;
+  return `<div class="head"><div class="grow"><h1>À faire</h1><div class="sub">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div></div>
+  <div class="sec">🔴 En retard / aujourd'hui <span class="muted small">${late.length}</span></div>
+  ${late.map(x => todoRow(x)).join('') || '<div class="empty">Rien en retard 🎉</div>'}
+  <div class="sec">🟠 Cette semaine <span class="muted small">${week.length}</span></div>
+  ${week.map(x => todoRow(x)).join('') || '<div class="empty">Rien cette semaine.</div>'}
+  ${later.length ? `<div class="sec">⚪ Les semaines suivantes <span class="muted small">${later.length}</span></div>${later.map(x => todoRow(x)).join('')}` : ''}
+  <div class="sec" style="margin-top:28px">🕘 Dernières activités, toutes entreprises<span style="flex:1"></span>${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
+  ${recent.map(e => evRow(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}`;
+}
+
+/* ---------- Page entreprise ---------- */
+function pageEnt() {
+  const e = ent(R.ent), t = today();
+  const d = dues(e.id), nLate = d.filter(x => x.date <= t).length;
+  const amAct = S.amenagements.filter(a => a.entId === e.id && a.etat !== 'termine').length;
+  const prAct = S.priorites.filter(p => p.entId === e.id && p.etat === 'en_cours').length;
+  const lastVisit = S.events.filter(x => x.entId === e.id && x.type === 'visite').sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  const tab = (k, l, n) => `<button class="tab ${R.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${n ? `<span class="cnt a">${n}</span>` : ''}</button>`;
+  return `<div class="head"><span class="ent-bar" style="background:${e.couleur};height:34px;width:7px"></span>
+    <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div></div>
+  <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
+  ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : tabTimeline(e)}`;
+}
+function evRow(e, showEnt) {
+  const T = TYPES[e.type] || TYPES.note, auto = ['amen', 'verif', 'prio'].includes(e.type);
+  return `<div class="ev ${auto ? 'auto' : ''} ${e.masque ? 'masque' : ''}" data-act="editEv" data-id="${e.id}">
+    <div class="ev-date">${fmtShort(e.date)}</div><div class="ev-ico">${T.i}</div>
+    <div>${showEnt ? `<button class="entchip" data-act="ent" data-id="${e.entId}"><i style="background:${entColor(e.entId)}"></i>${esc(entName(e.entId))}</button> ` : ''}
+      <div class="ev-t">${esc(e.titre || T.l)} <span class="muted">· ${T.l}</span></div>
+      ${e.texte ? `<div class="ev-x">${esc(e.texte)}</div>` : ''}
+      ${e.fichiers.length || e.relance ? `<div class="chips">${e.fichiers.map((f, i) => `<span class="file" data-act="openFile" data-ev="${e.id}" data-i="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.mail?.subject || f.name)}</span></span>`).join('')}
+        ${e.relance ? (e.relanceFaite ? `<span class="b grey">Relance faite</span>` : `<span class="b amber">🔁 Relancer le ${fmt(e.relance)}</span>`) : ''}</div>` : ''}
+    </div><button class="btn sm ghost hidebtn" data-act="toggleHide" data-id="${e.id}" title="${e.masque ? 'Remettre dans la timeline' : 'Masquer cet élément peu important'}">${e.masque ? '👁 Réafficher' : '🙈 Masquer'}</button></div>`;
+}
+function tabTimeline(e) {
+  const f = FILTERS.find(x => x[0] === R.filter) || FILTERS[0];
+  const nMasq = S.events.filter(x => x.entId === e.id && x.masque).length;
+  const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
+  let html = '', month = '';
+  evs.forEach(x => { const m = monthLabel(x.date); if (m !== month) { month = m; html += `<div class="month">${m}</div>`; } html += evRow(x); });
+  return `<div class="quick">${MANUAL.filter(k => k !== 'mail_rec').map(k => `<button class="btn" data-act="newEv" data-type="${k}">${TYPES[k].i} ${k === 'mail_env' ? 'Mail' : TYPES[k].l}</button>`).join('')}<button class="btn" data-act="newAction">🏗️ Action entreprise</button></div>
+  <div class="dropzone" data-act="pickFiles">📥 <b>Glissez ici un mail (.msg) ou un PDF</b>, ou cliquez pour choisir un fichier.<br><span class="small">Depuis Outlook : faites glisser le mail sur le bureau (ou Fichier › Enregistrer sous), puis déposez-le ici. L'objet et la date se remplissent tout seuls.</span></div>
+  <div class="filters">${FILTERS.map(x => `<button class="chip ${R.filter === x[0] ? 'on' : ''}" data-act="filter" data-f="${x[0]}">${x[1]}</button>`).join('')}
+    ${nMasq ? `<span style="flex:1"></span><button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
+  ${html || '<div class="empty">Rien pour l\'instant. Ajoutez un mail, une visite, une note…</div>'}`;
+}
+function tabAmen(e) {
+  const list = S.amenagements.filter(a => a.entId === e.id);
+  const act = list.filter(a => a.etat !== 'termine').sort((a, b) => (a.prochaine || '9') < (b.prochaine || '9') ? -1 : 1), done = list.filter(a => a.etat === 'termine');
+  const row = a => `<tr class="click" data-act="editAm" data-id="${a.id}">
+    <td><b>${esc(a.salarie)}</b>${a.contexte ? ' <span title="Contexte médical renseigné (ouvrir la fiche pour le lire)">🔒</span>' : ''}<div class="small muted">${esc(a.poste || '')}</div></td>
+    <td>${esc(a.amenagement)}${a.finTemp ? `<div class="small muted">Temporaire, jusqu'au ${fmt(a.finTemp)}</div>` : ''}</td>
+    <td class="small">${fmt(a.debut)}</td>
+    <td><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span>${a.historique.length ? `<div class="small muted">vérifié le ${fmt(a.historique.at(-1).date)}</div>` : ''}</td>
+    <td>${a.prochaine && a.etat !== 'termine' ? `${fmt(a.prochaine)}<br>${dueBadge(a.prochaine)}` : '—'}</td>
+    <td>${a.etat !== 'termine' ? `<button class="btn sm pri" data-act="verif" data-id="${a.id}">Vérifié…</button>` : ''}</td></tr>`;
+  return `<div class="card"><h2><span class="grow">Aménagements de poste suivis</span><button class="btn pri" data-act="newAm">＋ Aménagement</button></h2>
+  <p class="small muted" style="margin-top:0">On vérifie d'abord que l'aménagement est mis en place, puis qu'il tient dans le temps. Quand c'est possible, la vérification se fait auprès du salarié.</p>
+  ${act.length ? `<table><thead><tr><th>Salarié</th><th>Aménagement</th><th>Depuis</th><th>État</th><th>Prochaine vérif.</th><th></th></tr></thead><tbody>${act.map(row).join('')}</tbody></table>` : '<div class="empty">Aucun aménagement en cours.</div>'}
+  ${done.length ? `<details style="margin-top:10px"><summary class="muted small" style="cursor:pointer">Terminés (${done.length})</summary><table><tbody>${done.map(row).join('')}</tbody></table></details>` : ''}
+  </div>`;
+}
+function tabPrio(e) {
+  const prios = S.priorites.filter(p => p.entId === e.id).sort((a, b) => (a.etat === 'en_cours' ? 0 : 1) - (b.etat === 'en_cours' ? 0 : 1) || ((a.echeance || '9') < (b.echeance || '9') ? -1 : 1));
+  const cur = prios.filter(p => p.etat === 'en_cours');
+  const acts = S.actions.filter(a => a.entId === e.id).sort((a, b) => (a.date || '') < (b.date || '') ? 1 : -1);
+  const linked = p => S.actions.filter(a => a.prioId === p.id).sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1);
+  const actEtat = a => a.etat === 'plus' ? '<span class="b red">Plus en place</span>'
+    : `<span class="b green">En place</span>${a.historique.length ? `<div class="small muted">vérifié le ${fmt(a.historique.at(-1).date)}</div>` : ''}${a.verifier ? `<div class="small" style="margin-top:2px">revérifier le ${fmt(a.verifier)} ${dueBadge(a.verifier)}</div>` : ''}`;
+  return `<div class="card"><h2><span class="grow">🎯 Ordonnance de prévention</span>
+    <button class="btn" data-act="printPrio">🖨️ Imprimer pour l'employeur</button><button class="btn pri" data-act="newPrio">＋ Priorité</button></h2>
+  <p class="small muted" style="margin-top:0">2 ou 3 priorités travaillées avec l'employeur, chacune avec un interlocuteur et une échéance. On fait le point à l'échéance, par exemple 6 mois plus tard.${cur.length > 3 ? ' <b style="color:var(--amber)">Plus de 3 priorités en cours : resserrer ?</b>' : ''}</p>
+  ${prios.length ? `<table><thead><tr><th>Priorité</th><th>Interlocuteur</th><th>Échéance</th><th>État</th><th></th></tr></thead><tbody>
+  ${prios.map(p => { const l = linked(p); return `<tr class="click" data-act="editPrio" data-id="${p.id}"><td><b>${esc(p.intitule)}</b>${p.note ? `<div class="small muted">${esc(p.note)}</div>` : ''}
+      ${l.map(a => `<div class="small" style="margin-top:3px">🏗️ ${fmt(a.date)} — ${esc(a.action)}${a.etat === 'plus' ? ' <span class="b red">plus en place</span>' : ''}</div>`).join('')}</td>
+    <td>${esc(p.interlocuteur || '—')}</td>
+    <td>${p.echeance ? fmt(p.echeance) + (p.etat === 'en_cours' ? '<br>' + dueBadge(p.echeance) : '') : '—'}</td><td><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></td>
+    <td>${p.etat === 'en_cours' ? `<button class="btn sm ok" data-act="prioDone" data-id="${p.id}">✓ Réalisée</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Aucune priorité définie.</div>'}
+  </div>
+  <div class="card"><h2><span class="grow">🏗️ Actions réalisées par l'entreprise</span><button class="btn pri" data-act="newAction">＋ Action</button></h2>
+  <p class="small muted" style="margin-top:0">Ce que l'entreprise a réellement mis en place, et depuis quand : EPI fournis, matériel acheté, organisation changée, formation faite… Vous pouvez programmer une vérification pour savoir si c'est toujours en place.</p>
+  ${acts.length ? `<table><thead><tr><th>Depuis le</th><th>Action</th><th>Source</th><th>Toujours en place ?</th><th></th></tr></thead><tbody>
+  ${acts.map(a => { const p = a.prioId && S.priorites.find(x => x.id === a.prioId); return `<tr class="click" data-act="editAction" data-id="${a.id}">
+    <td><b>${fmt(a.date)}</b></td>
+    <td><b>${esc(a.action)}</b>${a.perimetre ? ` <span class="muted">· ${esc(a.perimetre)}</span>` : ''}
+      <div class="small muted">${[a.categorie, p && '🎯 ' + p.intitule].filter(Boolean).map(esc).join(' · ')}</div>${a.note ? `<div class="small">${esc(a.note)}</div>` : ''}</td>
+    <td class="small">${esc(a.source || '—')}</td>
+    <td>${actEtat(a)}</td>
+    <td><button class="btn sm" data-act="actCheck" data-id="${a.id}">Vérifié…</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Aucune action enregistrée.</div>'}
+  </div>`;
+}
+function tabFiche(e) {
+  return `<div class="cols">
+  <div class="card"><h2><span class="grow">Contacts</span><button class="btn sm" data-act="newContact">＋ Contact</button></h2>
+    ${e.contacts.map(c => `<div class="contact"><div class="grow"><b>${esc(c.nom)}</b>${c.fonction ? ` <span class="muted">· ${esc(c.fonction)}</span>` : ''}
+      <div class="small">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}${c.email && c.tel ? ' · ' : ''}${c.tel ? `<a href="tel:${esc(c.tel.replace(/\s/g, ''))}">${esc(c.tel)}</a>` : ''}</div></div>
+      <button class="btn sm ghost" data-act="editContact" data-id="${c.id}">Modifier</button></div>`).join('') || '<div class="empty">Aucun contact.</div>'}
+  </div>
+  <div class="card"><h2><span class="grow">Informations</span><button class="btn sm" data-act="editEnt">Modifier</button></h2>
+    <div class="kv">
+      <div class="k">Activité</div><div>${esc(e.activite || '—')}</div>
+      <div class="k">Lieu / île</div><div>${esc(e.lieu || '—')}</div>
+      <div class="k">Effectif</div><div>${esc(e.effectif || '—')}</div>
+      <div class="k">Fiche d'entreprise</div><div>${ficheBadge(e)}</div>
+      <div class="k">DUERP reçu</div><div>${fmt(e.duerpDate)}</div>
+    </div>
+    ${e.notes ? `<div style="white-space:pre-wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${esc(e.notes)}</div>` : ''}
+  </div></div>`;
+}
+
+/* ---------- Recherche ---------- */
+function pageSearch() {
+  const q = norm(R.q.trim());
+  const ents = S.entreprises.filter(e => norm(e.nom + ' ' + e.activite + ' ' + e.notes + ' ' + e.contacts.map(c => c.nom + ' ' + c.email).join(' ')).includes(q));
+  const evs = S.events.filter(e => norm([e.titre, e.texte, ...e.fichiers.map(f => f.name + ' ' + (f.mail?.subject || '') + ' ' + (f.mail?.from || '') + ' ' + (f.extrait || ''))].join(' ')).includes(q)).sort((a, b) => a.date < b.date ? 1 : -1);
+  const ams = S.amenagements.filter(a => norm([a.salarie, a.poste, a.amenagement].join(' ')).includes(q));
+  const prs = S.priorites.filter(p => norm([p.intitule, p.note, p.interlocuteur].join(' ')).includes(q));
+  const acts = S.actions.filter(a => norm([a.action, a.perimetre, a.categorie, a.note].join(' ')).includes(q));
+  return `<div class="head"><div class="grow"><h1>Recherche « ${esc(R.q)} »</h1></div><button class="btn" data-act="clearQ">Effacer</button></div>
+  ${ents.length ? `<div class="sec">Entreprises</div>${ents.map(e => `<button class="btn" style="margin:0 6px 6px 0" data-act="ent" data-id="${e.id}">${esc(e.nom)}</button>`).join('')}` : ''}
+  ${ams.length ? `<div class="sec">Aménagements</div>${ams.map(a => `<div class="todo" style="cursor:pointer" data-act="openAm" data-id="${a.id}"><button class="entchip" data-act="ent" data-id="${a.entId}"><i style="background:${entColor(a.entId)}"></i>${esc(entName(a.entId))}</button><div class="what"><b>${esc(a.salarie)}</b> · ${esc(a.amenagement)}</div><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span></div>`).join('')}` : ''}
+  ${prs.length || acts.length ? `<div class="sec">Prévention</div>${prs.map(p => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${p.entId}"><button class="entchip" data-act="ent" data-id="${p.entId}"><i style="background:${entColor(p.entId)}"></i>${esc(entName(p.entId))}</button><div class="what">🎯 <b>${esc(p.intitule)}</b></div><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></div>`).join('')}
+    ${acts.map(a => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${a.entId}"><button class="entchip" data-act="ent" data-id="${a.entId}"><i style="background:${entColor(a.entId)}"></i>${esc(entName(a.entId))}</button><div class="what">🏗️ <b>${esc(a.action)}</b>${a.perimetre ? ' · ' + esc(a.perimetre) : ''} <span class="muted small">depuis le ${fmt(a.date)}</span></div></div>`).join('')}` : ''}
+  <div class="sec">Timeline <span class="muted small">${evs.length}</span></div>
+  ${evs.map(e => evRow(e, true)).join('') || '<div class="empty">Aucun résultat dans les timelines.</div>'}`;
+}
+
+/* ---------- Réglages ---------- */
+function pageSettings() {
+  const s = S.settings;
+  return `<div class="head"><div class="grow"><h1>Réglages</h1></div></div>
+  <div class="card"><h2>Où sont mes données ?</h2>
+    ${Store.mode === 'api' ? `<p>Dans la base de l'application, <b>sur ce PC uniquement</b>. Les mails et PDF déposés sont rangés <b>à l'intérieur</b> : plus de dossiers ni de liens qui cassent.</p>
+    <ul class="small"><li>Base : <code>${esc(Store.info.base)}</code></li><li>Fichiers rangés : ${Store.info.fichiers} (${sizeTxt(Store.info.tailleFichiers || 0)})</li>
+    <li>Sauvegarde automatique chaque jour (14 jours conservés) : <code>${esc(Store.info.sauvegardes)}</code></li></ul>
+    <p class="small muted">Ces sauvegardes sont sur le même disque : téléchargez régulièrement une sauvegarde complète et rangez-la dans un endroit validé par le SISTRA.</p>
+    <button class="btn pri" data-act="backupDb">⬇️ Télécharger une sauvegarde complète</button>
+    <button class="btn" data-act="migrate">📂 Récupérer les données de l'ancienne version</button>`
+    : Store.mode === 'dir' ? `<p>Dans le dossier <b>📁 ${esc(Store.dir.name)}</b> de votre PC :</p>
+    <ul class="small"><li><b>suivi-entreprises.json</b> : toutes vos données</li><li><b>un sous-dossier par entreprise</b> : les mails et PDF déposés, avec leur date dans le nom du fichier</li><li><b>Sauvegardes</b> : une copie des données par jour</li></ul>
+    <p class="small muted">Pour changer de PC, copiez ce dossier, puis ouvrez-le depuis l'outil.</p>
+    <button class="btn" data-act="changeDir">Changer de dossier</button>`
+    : `<p>Dans le stockage du navigateur. Pensez à exporter régulièrement.</p>${'showDirectoryPicker' in window ? '<button class="btn pri" data-act="changeDir">📁 Passer à un dossier sur le PC (recommandé)</button>' : ''}`}
+    <button class="btn" data-act="exportJson">${Store.mode === 'api' ? 'Exporter les données (.json, sans les fichiers)' : 'Exporter une sauvegarde'}</button>
+  </div>
+  <div class="card"><h2>Délais de vérification des aménagements</h2>
+    <form id="setForm"><div class="row2">
+      <label class="f">Premier point après préconisation (mois)<input type="number" min="0" name="delaiPremier" value="${s.delaiPremier}"><span class="hint">Vérifier la mise en place</span></label>
+      <label class="f">Si « en place » : revérifier après (mois)<input type="number" min="1" name="delaiEnPlace" value="${s.delaiEnPlace}"><span class="hint">Vérifier que ça tient dans le temps</span></label>
+      <label class="f">Si partiel / pas en place : relancer après (mois)<input type="number" min="0" name="delaiRelance" value="${s.delaiRelance}"></label>
+      <label class="f">Fiche d'entreprise à actualiser après (ans)<input type="number" min="1" name="ficheMaxAns" value="${s.ficheMaxAns}"></label>
+      <label class="f">Mon adresse mail pro<input name="monEmail" value="${esc(s.monEmail)}" placeholder="prenom.nom@…"><span class="hint">Permet de reconnaître si un mail déposé est envoyé ou reçu</span></label>
+    </div><button class="btn pri">Enregistrer</button></form>
+  </div>`;
+}
+
+/* ================= Dialogues ================= */
+const dlg = $('#dlg');
+function openDlg(html, onSubmit, after, wide) {
+  dlg.className = wide ? 'wide' : '';
+  dlg.innerHTML = `<form>${html}</form>`;
+  const form = dlg.querySelector('form');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const btn = form.querySelector('button.pri'); if (btn) btn.disabled = true;
+    try { const r = onSubmit ? await onSubmit(new FormData(form), form) : true; if (r !== false) { dlg.close(); render(); } }
+    catch (err) { console.error(err); toast('Erreur : ' + err.message, true); }
+    if (btn) btn.disabled = false;
+  };
+  form.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
+  dlg.showModal();
+  after && after(form);
+}
+const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l ?? v)}</option>`;
+const actionsHtml = (del) => `<div class="actions">${del ? `<button type="button" class="btn danger" data-del>Supprimer</button>` : ''}<span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Enregistrer</button></div>`;
+function bindDel(form, fn) { const b = form.querySelector('[data-del]'); if (b) b.onclick = async () => { if (confirm('Supprimer définitivement ?')) { await fn(); dlg.close(); render(); } }; }
+
+/* ---------- Entreprise ---------- */
+function entForm(e) {
+  const isNew = !e;
+  e = e || {};
+  openDlg(`<h3>${isNew ? 'Nouvelle entreprise' : 'Modifier l\'entreprise'}</h3>
+    <label class="f">Nom<input name="nom" required value="${esc(e.nom)}" autofocus></label>
+    <div class="row2"><label class="f">Activité<input name="activite" value="${esc(e.activite)}"></label><label class="f">Lieu / île<input name="lieu" value="${esc(e.lieu)}"></label></div>
+    <div class="row2"><label class="f">Effectif<input name="effectif" value="${esc(e.effectif)}"></label><label class="f">Couleur<input type="color" name="couleur" value="${e.couleur || COLORS[S.entreprises.length % COLORS.length]}" style="height:38px;padding:3px"></label></div>
+    <div class="row2"><label class="f">Dernière fiche d'entreprise<input type="date" name="ficheDate" value="${esc(e.ficheDate)}"></label><label class="f">DUERP reçu le<input type="date" name="duerpDate" value="${esc(e.duerpDate)}"></label></div>
+    <label class="f">Notes générales<textarea name="notes">${esc(e.notes)}</textarea></label>
+    ${actionsHtml(!isNew)}`,
+    fd => {
+      const o = Object.fromEntries(fd);
+      if (isNew) { const n = { id: uid(), contacts: [], ...o }; S.entreprises.push(n); R.page = 'ent'; R.ent = n.id; R.tab = 'timeline'; }
+      else {
+        if (o.nom !== e.nom && Store.mode === 'dir' && S.events.some(x => x.entId === e.id && x.fichiers.length)) toast('Les fichiers déjà déposés restent dans le dossier « ' + safeName(e.nom) + ' ».');
+        Object.assign(ent(e.id), o);
+      }
+      save();
+    },
+    form => bindDel(form, async () => {
+      if (!confirm(`Supprimer « ${e.nom} » ainsi que sa timeline, ses aménagements, son ordonnance et ses actions ?${Store.mode === 'dir' ? '\n(Les fichiers restent dans le dossier du PC.)' : ''}`)) return;
+      S.entreprises = S.entreprises.filter(x => x.id !== e.id);
+      S.events = S.events.filter(x => x.entId !== e.id);
+      S.amenagements = S.amenagements.filter(x => x.entId !== e.id);
+      S.priorites = S.priorites.filter(x => x.entId !== e.id);
+      S.actions = S.actions.filter(x => x.entId !== e.id);
+      R.page = 'todo'; save();
+    }));
+}
+function contactForm(c) {
+  const e = ent(R.ent), isNew = !c; c = c || {};
+  openDlg(`<h3>${isNew ? 'Nouveau contact' : 'Modifier le contact'}</h3>
+    <div class="row2"><label class="f">Nom<input name="nom" required value="${esc(c.nom)}"></label><label class="f">Fonction<input name="fonction" value="${esc(c.fonction)}" placeholder="Responsable QHSSE, RH, gérant…"></label></div>
+    <div class="row2"><label class="f">Courriel<input type="email" name="email" value="${esc(c.email)}"></label><label class="f">Téléphone<input name="tel" value="${esc(c.tel)}"></label></div>
+    ${actionsHtml(!isNew)}`,
+    fd => { const o = Object.fromEntries(fd); if (isNew) e.contacts.push({ id: uid(), ...o }); else Object.assign(e.contacts.find(x => x.id === c.id), o); save(); },
+    form => bindDel(form, () => { e.contacts = e.contacts.filter(x => x.id !== c.id); save(); }));
+}
+
+/* ---------- Événement de timeline ---------- */
+async function analyseFiles(files) {
+  const info = { mails: new Map() };
+  for (const f of files) { const m = await readMail(f); if (m) info.mails.set(f, m); }
+  const first = [...info.mails.values()][0];
+  if (first) {
+    info.titre = first.subject;
+    if (first.date) info.date = toStr(first.date);
+    const me = norm(S.settings.monEmail);
+    info.type = me ? (norm(first.fromEmail + ' ' + first.from).includes(me) ? 'mail_env' : 'mail_rec') : 'mail_env';
+    info.guessed = !me;
+  } else if (files.length) {
+    const n = files[0].name; info.titre = n.replace(/\.[^.]+$/, ''); info.type = 'doc';
+  }
+  return info;
+}
+async function eventForm(ev, preset = {}) {
+  const isNew = !ev;
+  const entId = ev?.entId || preset.entId || R.ent;
+  const e = ent(entId);
+  ev = { type: 'note', date: today(), titre: '', texte: '', fichiers: [], relance: '', ...(ev || {}), ...(isNew ? preset : {}) };
+  let newFiles = [...(preset.files || [])], removed = [];
+  let mails = new Map();
+  if (newFiles.length) { const inf = await analyseFiles(newFiles); mails = inf.mails; if (isNew) { ev.titre = ev.titre || inf.titre || ''; ev.date = inf.date || ev.date; ev.type = preset.type || inf.type || ev.type; ev.guessed = inf.guessed; } }
+  const types = ev.type && !MANUAL.includes(ev.type) ? [...MANUAL, ev.type] : MANUAL;
+  openDlg(`<h3>${isNew ? 'Ajouter à la timeline' : 'Modifier'} — ${esc(e.nom)}</h3>
+    <div class="f"><div class="seg">${types.map(k => `<label><input type="radio" name="type" value="${k}" ${ev.type === k ? 'checked' : ''}>${TYPES[k].i} ${TYPES[k].l}</label>`).join('')}</div>
+      ${ev.guessed ? '<span class="hint">Mail envoyé ou reçu ? Vérifiez le type. Indiquez votre adresse mail dans les Réglages pour que l\'outil le devine.</span>' : ''}</div>
+    <div class="row2"><label class="f">Date<input type="date" name="date" required value="${esc(ev.date)}"></label><label class="f">Titre / objet<input name="titre" value="${esc(ev.titre)}" placeholder="Ex. : envoi de la préconisation siège"></label></div>
+    <label class="f">Note<textarea name="texte" placeholder="Ce qui a été dit, fait, constaté…">${esc(ev.texte)}</textarea></label>
+    <div class="f">Fichiers (mails, PDF, photos…)
+      <div id="fileList" class="chips" style="margin:2px 0 6px"></div>
+      <div class="dropzone" id="dz" style="margin:0;padding:10px">📎 Glissez des fichiers ici, ou cliquez</div></div>
+    <div class="f">Relancer / me le rappeler le
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" name="relance" value="${esc(ev.relance)}" style="width:auto">
+      ${[['+7 j', 7], ['+15 j', 15], ['+1 mois', 30]].map(([l, n]) => `<button type="button" class="chip" data-plus="${n}">${l}</button>`).join('')}
+      <button type="button" class="chip" data-plus="0">Aucun</button>
+      ${!isNew && ev.relance ? `<label class="hint" style="margin-left:8px"><input type="checkbox" name="relanceFaite" ${ev.relanceFaite ? 'checked' : ''}> Relance faite</label>` : ''}</div>
+      <span class="hint">S'affichera dans « À faire » à cette date.</span></div>
+    ${actionsHtml(!isNew && (MANUAL.includes(ev.type) || ev.type === 'visite_med'))}`,
+    async fd => {
+      const o = { type: fd.get('type'), date: fd.get('date'), titre: fd.get('titre').trim(), texte: fd.get('texte'), relance: fd.get('relance'), relanceFaite: fd.has('relanceFaite') };
+      if (!o.relance) o.relanceFaite = false;
+      const metas = [];
+      for (const f of newFiles) {
+        const meta = await putFile(e, f, o.date);
+        const m = mails.get(f);
+        if (m) { meta.mail = { subject: m.subject, from: m.from, to: m.to, date: m.date ? toStr(m.date) : '' }; meta.extrait = m.body.slice(0, 1500); }
+        metas.push(meta);
+        if (m && o.type === 'mail_env' && !S.settings.monEmail && m.fromEmail && m.fromEmail.includes('@')) { S.settings.monEmail = m.fromEmail; toast('Votre adresse ' + m.fromEmail + ' a été mémorisée.'); }
+      }
+      for (const r of removed) await delFile(r.ref);
+      if (!o.titre && !o.texte && !metas.length && !(ev.fichiers || []).filter(f => !removed.includes(f)).length) { toast('Ajoutez au moins un titre, une note ou un fichier.', true); return false; }
+      if (isNew) addEvent({ entId, ...o, fichiers: metas });
+      else { const t = S.events.find(x => x.id === ev.id); Object.assign(t, o); t.fichiers = t.fichiers.filter(f => !removed.includes(f)).concat(metas); }
+      save(); R.page = 'ent'; R.ent = entId; if (R.tab !== 'timeline' && isNew) R.tab = 'timeline';
+    },
+    form => {
+      const list = form.querySelector('#fileList');
+      const draw = () => {
+        const ex = (ev.fichiers || []).filter(f => !removed.includes(f));
+        list.innerHTML = ex.map((f, i) => `<span class="file" data-ex="${i}">${fileIcon(f.name)} <span>${esc(f.mail?.subject || f.name)}</span><b class="x" data-rmex="${i}" title="Retirer">×</b></span>`).join('') +
+          newFiles.map((f, i) => `<span class="file">${fileIcon(f.name)} <span>${esc(f.name)}</span> <span class="muted">${sizeTxt(f.size)}</span><b class="x" data-rmnew="${i}" title="Retirer">×</b></span>`).join('');
+        list.querySelectorAll('[data-rmex]').forEach(x => x.onclick = ev2 => { ev2.stopPropagation(); removed.push(ex[+x.dataset.rmex]); draw(); });
+        list.querySelectorAll('[data-rmnew]').forEach(x => x.onclick = ev2 => { ev2.stopPropagation(); newFiles.splice(+x.dataset.rmnew, 1); draw(); });
+        list.querySelectorAll('[data-ex]').forEach(x => x.onclick = () => openStoredFile(ex[+x.dataset.ex]));
+      };
+      const addFiles = async files => {
+        files = [...files]; if (!files.length) return;
+        newFiles.push(...files);
+        const inf = await analyseFiles(files); inf.mails.forEach((v, k) => mails.set(k, v));
+        if (!form.titre.value && inf.titre) form.titre.value = inf.titre;
+        if (inf.type && isNew && form.querySelector('[name=type]:checked')?.value === 'note') form.querySelector(`[name=type][value=${inf.type}]`).checked = true;
+        if (inf.date && isNew) form.date.value = inf.date;
+        draw();
+      };
+      const dz = form.querySelector('#dz');
+      dz.onclick = () => pickFiles(addFiles);
+      dz.ondragover = x => { x.preventDefault(); x.stopPropagation(); dz.classList.add('over'); };
+      dz.ondragleave = () => dz.classList.remove('over');
+      dz.ondrop = x => { x.preventDefault(); x.stopPropagation(); dz.classList.remove('over'); addFiles(x.dataTransfer.files); };
+      form.querySelectorAll('[data-plus]').forEach(b => b.onclick = () => { const n = +b.dataset.plus; form.relance.value = n ? addDays(today(), n) : ''; });
+      draw();
+      bindDel(form, async () => { for (const f of ev.fichiers) await delFile(f.ref); S.events = S.events.filter(x => x.id !== ev.id); save(); });
+      if (isNew && !newFiles.length) form.titre.focus();
+    });
+}
+function pickFiles(cb) { const inp = $('#filePick'); inp.value = ''; inp.onchange = () => cb([...inp.files]); inp.click(); }
+
+/* ---------- Ouverture des fichiers ---------- */
+async function openStoredFile(meta) {
+  let file;
+  try { file = await getFile(meta.ref); } catch (e) { toast('Fichier introuvable : ' + meta.name, true); return; }
+  if (!file) { toast('Fichier introuvable : ' + meta.name, true); return; }
+  const blob = file instanceof File ? file : new File([file], meta.name);
+  if (/\.(msg|eml)$/i.test(meta.name)) {
+    const m = await readMail(blob);
+    if (m) {
+      openDlg(`<h3>✉️ ${esc(m.subject || meta.name)}</h3>
+        <div class="kv small" style="margin-bottom:10px"><div class="k">De</div><div>${esc(m.from)}${m.fromEmail && !m.from.includes(m.fromEmail) ? ` &lt;${esc(m.fromEmail)}&gt;` : ''}</div>
+        <div class="k">À</div><div>${esc(m.to)}</div>${m.cc ? `<div class="k">Cc</div><div>${esc(m.cc)}</div>` : ''}
+        <div class="k">Date</div><div>${m.date ? m.date.toLocaleString('fr-FR') : '—'}</div>
+        ${m.attachments.length ? `<div class="k">Pièces jointes</div><div>${m.attachments.map(esc).join(', ')}</div>` : ''}</div>
+        <div class="mailbody">${esc(m.body || '(corps du message non lisible ; ouvrez-le dans Outlook)')}</div>
+        <div class="actions"><span class="grow small muted">${meta.ref.startsWith('dir:') ? '📁 ' + esc(meta.ref.slice(4)) : ''}</span><button type="button" class="btn" id="dl">Ouvrir dans Outlook</button><button type="button" class="btn pri" data-close>Fermer</button></div>`,
+        null, form => form.querySelector('#dl').onclick = () => downloadBlob(blob, meta.name), true);
+      return;
+    }
+  }
+  if (/\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(meta.name)) {
+    const type = /\.pdf$/i.test(meta.name) ? 'application/pdf' : /\.txt$/i.test(meta.name) ? 'text/plain' : 'image/' + meta.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+    window.open(URL.createObjectURL(new Blob([blob], { type })), '_blank');
+  } else downloadBlob(blob, meta.name);
+}
+function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+
+/* ---------- Aménagements ---------- */
+function amForm(a) {
+  const isNew = !a, s = S.settings;
+  a = a || { debut: today(), etat: 'verifier' };
+  openDlg(`<h3>${isNew ? 'Nouvel aménagement' : 'Aménagement'} — ${esc(entName(a.entId || R.ent))}</h3>
+    <div class="row2"><label class="f">Salarié<input name="salarie" required value="${esc(a.salarie)}" placeholder="Nom, initiales ou matricule"></label>
+    <label class="f">Poste<input name="poste" value="${esc(a.poste)}"></label></div>
+    <label class="f">Aménagement préconisé <span class="hint">(c'est ce texte qui apparaît dans la timeline)</span><textarea name="amenagement" required style="min-height:70px" placeholder="Ex. : pas de port de charges > 10 kg, siège assis-debout…">${esc(a.amenagement)}</textarea></label>
+    <div class="f medbox">🔒 Contexte médical / histoire de la maladie
+      ${!isNew && a.contexte ? `<button type="button" class="btn sm" data-showmed style="align-self:flex-start">👁 Afficher le contexte médical</button>` : ''}
+      <textarea name="contexte" style="min-height:80px;${!isNew && a.contexte ? 'display:none' : ''}" placeholder="Résumé : pathologie, chronologie, arrêts, éléments utiles au suivi…">${esc(a.contexte)}</textarea>
+      <span class="hint">Reste dans cette fiche uniquement : n'apparaît jamais dans la timeline, la recherche, « À faire » ni les impressions. Masqué par défaut à la réouverture, pour éviter qu'il soit lu par-dessus votre épaule.</span></div>
+    <div class="row2"><label class="f">Préconisé le<input type="date" name="debut" value="${esc(a.debut)}"></label>
+    <label class="f">Temporaire ? Fin prévue le<input type="date" name="finTemp" value="${esc(a.finTemp)}"><span class="hint">Laisser vide si permanent</span></label></div>
+    <div class="row2"><label class="f">Prochaine vérification<input type="date" name="prochaine" value="${esc(a.prochaine || addMonths(a.debut, s.delaiPremier))}"></label>
+    ${isNew ? '' : `<label class="f">État<select name="etat">${Object.entries(ETATS).map(([k, v]) => opt(k, v.l, a.etat === k)).join('')}</select></label>`}</div>
+    ${!isNew && a.historique.length ? `<div class="f">Historique des vérifications<div>${a.historique.slice().reverse().map(h => `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:400"><b>${fmt(h.date)}</b> · <span class="b ${ETATS[h.etat].c}">${ETATS[h.etat].l}</span> · auprès : ${esc(h.aupres || '—')}${h.note ? ' — ' + esc(h.note) : ''}</div>`).join('')}</div></div>` : ''}
+    ${actionsHtml(!isNew)}`,
+    fd => {
+      const o = Object.fromEntries(fd);
+      if (isNew) {
+        const n = { id: uid(), entId: R.ent, historique: [], etat: 'verifier', ...o }; S.amenagements.push(n);
+        addEvent({ entId: R.ent, date: o.debut || today(), type: 'amen', titre: `Aménagement préconisé — ${o.salarie}${o.poste ? ' (' + o.poste + ')' : ''}`, texte: o.amenagement, amId: n.id });
+      } else { Object.assign(S.amenagements.find(x => x.id === a.id), o); syncAmEvents(); }
+      save();
+    },
+    form => {
+      if (isNew) { let touched = false; form.prochaine.oninput = () => touched = true; form.debut.onchange = () => { if (!touched && form.debut.value) form.prochaine.value = addMonths(form.debut.value, s.delaiPremier); }; }
+      const sm = form.querySelector('[data-showmed]'); if (sm) sm.onclick = () => { sm.remove(); form.contexte.style.display = ''; };
+      bindDel(form, () => { S.amenagements = S.amenagements.filter(x => x.id !== a.id); save(); });
+    });
+}
+function verifForm(id) {
+  const a = S.amenagements.find(x => x.id === id), s = S.settings;
+  const delai = k => k === 'en_place' ? s.delaiEnPlace : k === 'termine' ? null : s.delaiRelance;
+  openDlg(`<h3>Vérification de l'aménagement</h3>
+    <div style="margin-bottom:12px"><b>${esc(a.salarie)}</b>${a.poste ? ' · ' + esc(a.poste) : ''} — ${esc(entName(a.entId))}<div class="muted">${esc(a.amenagement)}</div>
+      ${a.contexte ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:600">🔒 Afficher le contexte médical</summary><div class="mailbody" style="margin-top:6px">${esc(a.contexte)}</div></details>` : ''}</div>
+    <div class="row2"><label class="f">Vérifié le<input type="date" name="date" value="${today()}" required></label>
+    <div class="f">Auprès de<div class="seg">${AUPRES.map((x, i) => `<label><input type="radio" name="aupres" value="${x}" ${i === 0 ? 'checked' : ''}>${x}</label>`).join('')}</div></div></div>
+    <div class="f">Résultat<div class="seg big">
+      <label><input type="radio" name="etat" value="en_place" required>✅ En place</label>
+      <label><input type="radio" name="etat" value="partiel">⚠️ Partiellement</label>
+      <label><input type="radio" name="etat" value="pas">❌ Pas en place</label>
+      <label><input type="radio" name="etat" value="termine">⏹ Terminé / plus nécessaire</label></div>
+      <span class="hint">Un aménagement peut être « en place » pour l'employeur sans être utile au salarié : si c'est le cas, cochez « Partiellement ».</span></div>
+    <label class="f">Commentaire<textarea name="note" style="min-height:60px" placeholder="Ce qui a changé, ce qu'il faut ajuster…"></textarea></label>
+    <label class="f" id="nx">Prochaine vérification<input type="date" name="prochaine"><span class="hint" id="nxh"></span></label>
+    <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Enregistrer</button></div>`,
+    fd => {
+      const h = { date: fd.get('date'), aupres: fd.get('aupres'), etat: fd.get('etat'), note: fd.get('note').trim() };
+      a.historique.push(h); a.etat = h.etat;
+      a.prochaine = h.etat === 'termine' ? '' : fd.get('prochaine');
+      if (h.etat !== 'termine' && !a.prochaine) { toast('Indiquez la date de la prochaine vérification.', true); a.historique.pop(); return false; }
+      addEvent({ entId: a.entId, date: h.date, type: 'verif', titre: `${a.salarie} : ${ETATS[h.etat].l.toLowerCase()} (vérifié auprès : ${h.aupres.toLowerCase()})`, texte: [a.amenagement, h.note].filter(Boolean).join('\n→ '), note: h.note, amId: a.id });
+      save();
+    },
+    form => {
+      const upd = () => {
+        const k = form.querySelector('[name=etat]:checked')?.value, d = k ? delai(k) : null;
+        $('#nx').style.display = k === 'termine' ? 'none' : '';
+        if (d !== null && k) { form.prochaine.value = addMonths(form.date.value || today(), d); $('#nxh').textContent = `proposé : dans ${d} mois`; }
+      };
+      form.querySelectorAll('[name=etat]').forEach(r => r.onchange = upd);
+      form.date.onchange = upd;
+    });
+}
+
+/* ---------- Ordonnance de prévention ---------- */
+function prioForm(p) {
+  const isNew = !p, e = ent(p?.entId || R.ent);
+  p = p || { echeance: addMonths(today(), 6), etat: 'en_cours' };
+  const contacts = e.contacts.map(c => c.nom + (c.fonction ? ' (' + c.fonction + ')' : ''));
+  openDlg(`<h3>${isNew ? 'Nouvelle priorité' : 'Priorité'} — ${esc(e.nom)}</h3>
+    <label class="f">Priorité<input name="intitule" required value="${esc(p.intitule)}" placeholder="Ex. : réduire le port de charges au dépôt"></label>
+    <div class="row2"><label class="f">Interlocuteur dans l'entreprise<input name="interlocuteur" list="dlc" value="${esc(p.interlocuteur)}"></label>
+    <label class="f">Échéance / point prévu le<input type="date" name="echeance" value="${esc(p.echeance)}"></label></div>
+    <label class="f">Détail / moyens<textarea name="note" style="min-height:60px">${esc(p.note)}</textarea></label>
+    ${isNew ? '' : `<label class="f">État<select name="etat">${Object.entries(PRIO_ETATS).map(([k, v]) => opt(k, v.l, p.etat === k)).join('')}</select></label>`}
+    <datalist id="dlc">${contacts.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    ${actionsHtml(!isNew)}`,
+    fd => {
+      const o = Object.fromEntries(fd);
+      if (isNew) { S.priorites.push({ id: uid(), entId: e.id, etat: 'en_cours', ...o }); addEvent({ entId: e.id, type: 'prio', titre: 'Priorité définie : ' + o.intitule, texte: [o.interlocuteur && 'Interlocuteur : ' + o.interlocuteur, o.echeance && 'Échéance : ' + fmt(o.echeance)].filter(Boolean).join(' · ') }); }
+      else { const t = S.priorites.find(x => x.id === p.id); if (o.etat === 'faite' && t.etat !== 'faite') addEvent({ entId: e.id, type: 'prio', titre: 'Priorité réalisée : ' + o.intitule }); Object.assign(t, o); }
+      save();
+    },
+    form => bindDel(form, () => { S.priorites = S.priorites.filter(x => x.id !== p.id); S.actions.forEach(a => { if (a.prioId === p.id) a.prioId = ''; }); save(); }));
+}
+
+/* ---------- Actions réalisées par l'entreprise ---------- */
+function actionTexts(a) {
+  const p = a.prioId && S.priorites.find(x => x.id === a.prioId);
+  return { titre: a.action + (a.perimetre ? ' — ' + a.perimetre : ''), texte: [[a.categorie, a.source].filter(Boolean).join(' · '), p && 'En réponse à la priorité : ' + p.intitule, a.note].filter(Boolean).join('\n') };
+}
+function actionForm(a, preset = {}) {
+  const isNew = !a, e = ent(a?.entId || preset.entId || R.ent);
+  a = a || { date: today(), etat: 'en_place', historique: [], source: SOURCES_ACT[0] };
+  const prios = S.priorites.filter(p => p.entId === e.id && (p.etat === 'en_cours' || p.id === a.prioId));
+  openDlg(`<h3>${isNew ? 'Action réalisée par l\'entreprise' : 'Action de l\'entreprise'} — ${esc(e.nom)}</h3>
+    <label class="f">Qu'est-ce qui a été fait ?<input name="action" required value="${esc(a.action)}" placeholder="Ex. : fourniture des EPI (gants, lunettes)"></label>
+    <div class="row2"><label class="f">Pour qui / où<input name="perimetre" value="${esc(a.perimetre)}" placeholder="Ex. : tout le chantier ferraillage"></label>
+    <label class="f">En place depuis le<input type="date" name="date" required value="${esc(a.date)}"></label></div>
+    <div class="row2"><label class="f">Catégorie<select name="categorie">${opt('', '—')}${CATEGORIES.map(c => opt(c, c, a.categorie === c)).join('')}</select></label>
+    <label class="f">En réponse à une priorité de l'ordonnance ?<select name="prioId">${opt('', '— non —')}${prios.map(p => opt(p.id, '🎯 ' + p.intitule, p.id === a.prioId)).join('')}</select></label></div>
+    <div class="f">Comment le savez-vous ?<div class="seg">${SOURCES_ACT.map(x => `<label><input type="radio" name="source" value="${esc(x)}" ${a.source === x ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div></div>
+    <label class="f">Note<textarea name="note" style="min-height:60px" placeholder="Détails, quantités, ce qui reste à faire…">${esc(a.note)}</textarea></label>
+    <div class="f">Revérifier que c'est toujours en place le
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" name="verifier" value="${esc(a.verifier)}" style="width:auto">
+      ${[['+3 mois', 3], ['+6 mois', 6], ['+1 an', 12]].map(([l, n]) => `<button type="button" class="chip" data-m="${n}">${l}</button>`).join('')}<button type="button" class="chip" data-m="0">Aucune</button></div>
+      <span class="hint">Facultatif. S'affichera dans « À faire » à cette date.</span></div>
+    ${!isNew ? `<label class="f">État<select name="etat">${opt('en_place', 'En place', a.etat === 'en_place')}${opt('plus', 'Plus en place', a.etat === 'plus')}</select></label>` : ''}
+    ${!isNew && a.historique.length ? `<div class="f">Vérifications<div>${a.historique.slice().reverse().map(h => `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:400"><b>${fmt(h.date)}</b> · ${h.ok ? '<span class="b green">Toujours en place</span>' : '<span class="b red">Plus en place</span>'}${h.note ? ' — ' + esc(h.note) : ''}</div>`).join('')}</div></div>` : ''}
+    ${actionsHtml(!isNew)}`,
+    fd => {
+      const o = Object.fromEntries(fd);
+      if (o.etat === 'plus') o.verifier = '';
+      if (isNew) {
+        const n = { id: uid(), entId: e.id, etat: 'en_place', historique: [], ...o }; S.actions.push(n);
+        addEvent({ entId: e.id, date: n.date, type: 'action', actId: n.id, ...actionTexts(n) });
+      } else {
+        const t = S.actions.find(x => x.id === a.id); Object.assign(t, o);
+        const ev = S.events.find(x => x.actId === t.id && x.type === 'action'); if (ev) Object.assign(ev, { date: t.date, ...actionTexts(t) });
+      }
+      save();
+    },
+    form => {
+      form.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const n = +b.dataset.m; form.verifier.value = n ? addMonths(today(), n) : ''; });
+      bindDel(form, () => { S.actions = S.actions.filter(x => x.id !== a.id); S.events = S.events.filter(x => !(x.actId === a.id && x.type === 'action')); save(); });
+    });
+}
+function actionCheckForm(id) {
+  const a = S.actions.find(x => x.id === id);
+  openDlg(`<h3>Est-ce toujours en place ?</h3>
+    <div style="margin-bottom:12px"><b>${esc(a.action)}</b>${a.perimetre ? ' · ' + esc(a.perimetre) : ''} — ${esc(entName(a.entId))}<div class="small muted">en place depuis le ${fmt(a.date)}</div></div>
+    <label class="f">Vérifié le<input type="date" name="date" value="${today()}" required></label>
+    <div class="f">Résultat<div class="seg big">
+      <label><input type="radio" name="ok" value="1" required>✅ Toujours en place</label>
+      <label><input type="radio" name="ok" value="0">❌ Plus en place / plus appliqué</label></div></div>
+    <label class="f">Commentaire<textarea name="note" style="min-height:60px"></textarea></label>
+    <div class="f" id="nx">Revérifier le<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" name="verifier" style="width:auto">
+      ${[['+3 mois', 3], ['+6 mois', 6], ['+1 an', 12]].map(([l, n]) => `<button type="button" class="chip" data-m="${n}">${l}</button>`).join('')}<button type="button" class="chip" data-m="0">Plus besoin</button></div></div>
+    <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Enregistrer</button></div>`,
+    fd => {
+      const ok = fd.get('ok') === '1', h = { date: fd.get('date'), ok, note: fd.get('note').trim() };
+      a.historique.push(h);
+      a.etat = ok ? 'en_place' : 'plus';
+      a.verifier = ok ? fd.get('verifier') : '';
+      addEvent({ entId: a.entId, date: h.date, type: 'action', titre: `${a.action} : ${ok ? 'toujours en place' : 'plus en place'}`, texte: h.note });
+      save();
+    },
+    form => {
+      form.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const n = +b.dataset.m; form.verifier.value = n ? addMonths(form.date.value || today(), n) : ''; });
+      form.querySelectorAll('[name=ok]').forEach(r => r.onchange = () => {
+        const ok = form.querySelector('[name=ok]:checked').value === '1';
+        $('#nx').style.display = ok ? '' : 'none';
+        if (ok && !form.verifier.value) form.verifier.value = addMonths(form.date.value || today(), S.settings.delaiEnPlace);
+      });
+    });
+}
+function printPrio() {
+  const e = ent(R.ent), list = S.priorites.filter(p => p.entId === e.id && p.etat === 'en_cours'), faits = S.actions.filter(a => a.entId === e.id && a.etat === 'en_place' && a.date >= addMonths(today(), -12)).sort((a, b) => a.date < b.date ? -1 : 1);
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Priorités de prévention – ${esc(e.nom)}</title>
+  <style>body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:760px;margin:30px auto;color:#111}h1{font-size:22px;margin-bottom:2px}table{width:100%;border-collapse:collapse;margin:16px 0 30px}th,td{border:1px solid #bbb;padding:9px;text-align:left;vertical-align:top}th{background:#f1f2f4;font-size:12px}.m{color:#555}.sig{margin-top:60px;display:flex;justify-content:space-between}</style></head><body>
+  <h1>Nos priorités de prévention</h1><div class="m">${esc(e.nom)} — le ${fmt(today())}</div>
+  <p>Voici les priorités retenues ensemble. Chacune a un interlocuteur et une échéance. Nous reviendrons vers vous à l'échéance pour faire le point sur ce qui a été mis en place.</p>
+  <table><tr><th style="width:4%">#</th><th>Priorité</th><th>Interlocuteur</th><th>Échéance</th></tr>
+  ${list.map((p, i) => `<tr><td>${i + 1}</td><td><b>${esc(p.intitule)}</b>${p.note ? `<div class="m">${esc(p.note)}</div>` : ''}</td><td>${esc(p.interlocuteur || '')}</td><td>${fmt(p.echeance)}</td></tr>`).join('') || '<tr><td colspan="4">—</td></tr>'}</table>
+  ${faits.length ? `<h3>Ce que vous avez déjà mis en place</h3><table><tr><th>Depuis le</th><th>Action</th><th>Pour qui / où</th></tr>${faits.map(a => `<tr><td>${fmt(a.date)}</td><td>${esc(a.action)}</td><td>${esc(a.perimetre || '')}</td></tr>`).join('')}</table>` : ''}
+  <div class="sig"><div>Pour l'entreprise</div><div>Le médecin du travail et son équipe</div></div>
+  <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ================= Actions (clics) ================= */
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  if (el.closest('.ev, .todo') && el !== el.closest('.ev, .todo')) ev.stopPropagation();
+  const inDlg = dlg.open && dlg.contains(el); if (inDlg && ['ent', 'go'].includes(a)) dlg.close();
+  switch (a) {
+    case 'go': go({ page: el.dataset.page }); break;
+    case 'ent': go({ page: 'ent', ent: id, tab: R.ent === id && R.page === 'ent' ? R.tab : 'timeline', filter: 'all' }); break;
+    case 'tab': go({ tab: el.dataset.tab }); break;
+    case 'filter': R.filter = el.dataset.f; render(); break;
+    case 'toggleHide': { const e = S.events.find(x => x.id === id); e.masque = !e.masque; save(); render(); toast(e.masque ? '🙈 Masqué. Bouton « Voir les masqués » pour le retrouver.' : '👁 Réaffiché'); break; }
+    case 'showHidden': R.showHidden = !R.showHidden; render(); break;
+    case 'newEnt': entForm(); break;
+    case 'editEnt': entForm(ent(R.ent)); break;
+    case 'newContact': contactForm(); break;
+    case 'editContact': contactForm(ent(R.ent).contacts.find(c => c.id === id)); break;
+    case 'newEv': eventForm(null, { type: el.dataset.type }); break;
+    case 'editEv': { const e = S.events.find(x => x.id === id); if (e.actId) { const ac = S.actions.find(x => x.id === e.actId); if (ac) { actionForm(ac); break; } } if (e.amId && ['amen', 'verif'].includes(e.type)) { const am = S.amenagements.find(x => x.id === e.amId); if (am) { R.ent = am.entId; amForm(am); break; } } eventForm(e); break; }
+    case 'pickFiles': pickFiles(files => eventForm(null, { files })); break;
+    case 'openFile': { const e = S.events.find(x => x.id === el.dataset.ev); openStoredFile(e.fichiers[+el.dataset.i]); break; }
+    case 'relDone': { const e = S.events.find(x => x.id === id); e.relanceFaite = true; save(); render(); toast('Relance marquée comme faite'); break; }
+    case 'relPlus': { const e = S.events.find(x => x.id === id); e.relance = addDays(today(), 7); save(); render(); break; }
+    case 'newAm': amForm(); break;
+    case 'editAm': amForm(S.amenagements.find(x => x.id === id)); break;
+    case 'openPrio': go({ page: 'ent', ent: id, tab: 'prio' }); break;
+    case 'openAm': { const am = S.amenagements.find(x => x.id === id); go({ page: 'ent', ent: am.entId, tab: 'amen' }); break; }
+    case 'verif': verifForm(id); break;
+    case 'newPrio': prioForm(); break;
+    case 'editPrio': prioForm(S.priorites.find(x => x.id === id)); break;
+    case 'prioDone': { const p = S.priorites.find(x => x.id === id); p.etat = 'faite'; addEvent({ entId: p.entId, type: 'prio', titre: 'Priorité réalisée : ' + p.intitule }); save(); render(); toast('🎯 Priorité réalisée'); break; }
+    case 'newAction': actionForm(null, { entId: R.ent }); break;
+    case 'editAction': actionForm(S.actions.find(x => x.id === id)); break;
+    case 'actCheck': actionCheckForm(id); break;
+    case 'prioPlus': { const p = S.priorites.find(x => x.id === id); p.echeance = addMonths(p.echeance < today() ? today() : p.echeance, 1); save(); render(); break; }
+    case 'printPrio': printPrio(); break;
+    case 'clearQ': R.q = ''; go({ page: 'todo' }); break;
+    case 'changeDir': chooseDir(true); break;
+    case 'importActe': if (Imports.length) importForm(Imports[0]); break;
+    case 'backupDb': { toast('Préparation de la sauvegarde…'); try { downloadBlob(await (await api('GET', '/api/backup')).blob(), `suivi-entreprises-${today()}.db`); } catch (e) { toast('Sauvegarde impossible : ' + e.message, true); } break; }
+    case 'migrate': migrateForm(); break;
+    case 'exportJson': downloadBlob(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `suivi-entreprises-${today()}.json`); break;
+  }
+});
+document.addEventListener('submit', ev => {
+  if (ev.target.id !== 'setForm') return;
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  ['delaiPremier', 'delaiEnPlace', 'delaiRelance', 'ficheMaxAns'].forEach(k => S.settings[k] = Math.max(0, Number(fd.get(k)) || 0));
+  S.settings.monEmail = fd.get('monEmail').trim();
+  save(); toast('Réglages enregistrés');
+});
+
+/* ================= Glisser-déposer ================= */
+let dragDepth = 0;
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', e => { if (!hasFiles(e) || dlg.open) return; dragDepth++; if (R.page === 'ent') document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return; e.preventDefault();
+  document.querySelectorAll('[data-drop].drop').forEach(x => x.classList.remove('drop'));
+  const t = e.target.closest?.('[data-drop]'); if (t) t.classList.add('drop');
+});
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return; e.preventDefault();
+  dragDepth = 0; document.body.classList.remove('dragging');
+  document.querySelectorAll('[data-drop].drop').forEach(x => x.classList.remove('drop'));
+  if (dlg.open) return;
+  const files = [...e.dataTransfer.files]; if (!files.length) return;
+  const json = files.find(f => /^acte-.*\.json$/i.test(f.name));
+  if (json) { json.text().then(txt => { const d = JSON.parse(txt); if (d.format !== 'suivi-acte-1') throw new Error('format inconnu'); importForm({ name: json.name, data: d, dropped: true }); }).catch(err => toast('Fiche de visite illisible : ' + err.message, true)); return; }
+  const t = e.target.closest?.('[data-drop]');
+  const entId = t ? t.dataset.drop : R.page === 'ent' ? R.ent : null;
+  if (!entId) { toast("Déposez le fichier sur une entreprise (dans la colonne de gauche) ou ouvrez d'abord sa page."); return; }
+  if (R.page !== 'ent' || R.ent !== entId) go({ page: 'ent', ent: entId, tab: 'timeline' });
+  eventForm(null, { files, entId });
+});
+
+/* ================= Import des actes médicaux (script import-acte.ps1) ================= */
+/* Le script lit la fenêtre « Acte médical » du logiciel médical et dépose une fiche acte-….json dans le
+   sous-dossier « Arrivées ». Ici, on la propose à l'import ; rien n'entre sans validation. */
+let Imports = [], checking = false;
+async function checkArrivees() {
+  if (!['dir', 'api'].includes(Store.mode) || checking || dlg.open) return;
+  checking = true;
+  try {
+    if (Store.mode === 'api') {
+      const found = await (await api('GET', '/api/arrivees')).json();
+      const before = Imports.length, changed = found.map(x => x.name).join() !== Imports.map(x => x.name).join();
+      Imports = found;
+      if (changed && S) { render(); if (found.length > before) toast(`🩺 ${found.length} visite${found.length > 1 ? 's' : ''} à importer (en haut à gauche)`); }
+      return;
+    }
+    let d; try { d = await Store.dir.getDirectoryHandle(ARRIVEES); } catch { Imports = []; return; }
+    const found = [];
+    for await (const [name, h] of d.entries()) {
+      if (h.kind !== 'file' || !/^acte-.*\.json$/i.test(name)) continue;
+      try { const data = JSON.parse(await (await h.getFile()).text()); if (data.format === 'suivi-acte-1') found.push({ name, data }); } catch (e) { console.warn(name, e); }
+    }
+    found.sort((a, b) => a.name < b.name ? -1 : 1);
+    const before = Imports.length, changed = found.map(x => x.name).join() !== Imports.map(x => x.name).join();
+    Imports = found;
+    if (changed && S) { render(); if (found.length > before) toast(`🩺 ${found.length} visite${found.length > 1 ? 's' : ''} à importer (en haut à gauche)`); }
+  } catch (e) { console.warn(e); }
+  finally { checking = false; }
+}
+window.addEventListener('focus', () => checkArrivees());
+setInterval(() => { if (document.visibilityState === 'visible') checkArrivees(); }, 15000);
+
+const normEmp = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+  .replace(/[^A-Z0-9]+/g, ' ').replace(/\b(EURL|SARL|SASU|SAS|SA|SNC|SCI|STE|SOCIETE|ETS|ETABLISSEMENTS?|GIE|SELARL)\b/g, ' ').replace(/\s+/g, ' ').trim();
+function guessEnt(d) {
+  const m = S.settings.employeurs || {};
+  const byKey = (d.employeurCode && m['code:' + d.employeurCode]) || m['nom:' + normEmp(d.employeur)];
+  if (byKey && ent(byKey)) return byKey;
+  const emp = ' ' + normEmp(d.employeur) + ' ';
+  let best = null, len = 0;
+  S.entreprises.forEach(e => { const n = normEmp(e.nom); if (n && emp.includes(' ' + n + ' ') && n.length > len) { best = e.id; len = n.length; } });
+  return best;
+}
+/* Notes générales : la ligne « Conclusion » (ou CAT…) sépare le contexte médical (au-dessus)
+   des aménagements (en dessous). Détection souple ; l'utilisateur peut corriger en cliquant une ligne. */
+const sansAccent = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function lignesNotes(notes) { return (notes || '').replace(/\r\n?/g, '\n').split('\n'); }
+function trouveConclusion(lignes) {
+  const tests = [/^conclusions?\b/, /^(c\.?a\.?t\.?(?![a-z])|conduite a tenir)/, /^(amenagements?|preconisations?|restrictions?)\b/];
+  const norm = lignes.map(x => sansAccent(x).replace(/^[^a-z]+/, ''));
+  for (const re of tests) { const i = norm.findIndex(l => re.test(l)); if (i >= 0) return i; }
+  return -1;
+}
+function decoupeNotes(lignes, i) {
+  if (i < 0) return { avant: lignes.join('\n').trim(), concl: '' };
+  const l = lignes[i], k = l.search(/[:\-–]/);
+  const entete = trouveConclusion([l]) === 0;   // ligne-titre « Conclusion : » : on ne garde que ce qui suit les deux-points
+  const reste = !entete ? l.trim() : k >= 0 && k < 40 ? l.slice(k + 1).trim() : '';
+  return { avant: lignes.slice(0, i).join('\n').trim(), concl: [reste, ...lignes.slice(i + 1)].join('\n').trim() };
+}
+async function removeArrivee(item) {
+  Imports = Imports.filter(x => x.name !== item.name);
+  if (item.dropped) return;
+  if (Store.mode === 'api') { try { await api('DELETE', '/api/arrivees/' + encodeURIComponent(item.name)); } catch (e) { console.warn(e); } return; }
+  if (Store.mode !== 'dir') return;
+  try { await (await Store.dir.getDirectoryHandle(ARRIVEES)).removeEntry(item.name); } catch (e) { console.warn(e); }
+}
+function importForm(item) {
+  const d = item.data, s = S.settings;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : today();
+  const guess = guessEnt(d);
+  const postes = [].concat(d.postes || []).map(p => p && p.poste).filter(Boolean);
+  const lignes = lignesNotes(d.notes);
+  let coupe = trouveConclusion(lignes);
+  const { avant: contexte, concl } = decoupeNotes(lignes, coupe);
+  const ents = S.entreprises.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const reste = Imports.filter(x => x.name !== item.name).length;
+  openDlg(`<h3>🩺 Visite médicale à importer${reste ? ` <span class="hint">(encore ${reste} après celle-ci)</span>` : ''}</h3>
+    <div class="acte-info"><b>${fmt(date)}${d.heure ? ' à ' + esc(d.heure) : ''}</b>${d.typeRdv ? ' · ' + esc(d.typeRdv) : ''}${d.lieu ? ' · ' + esc(d.lieu) : ''}<br>
+      Employeur : <b>${esc(d.employeur || '?')}</b>${d.employeurCode ? ` <span class="muted">(code ${esc(d.employeurCode)})</span>` : ''}</div>
+    <label class="f">Ranger dans l'entreprise<select name="entId" required>
+      <option value="">— choisir —</option>${ents.map(e => opt(e.id, e.nom, e.id === guess)).join('')}
+      ${d.employeur ? opt('__new', `➕ Créer l'entreprise « ${d.employeur} »`, false) : ''}</select>
+      <span class="hint">${guess ? 'Reconnue automatiquement. ' : ''}Le lien employeur → entreprise est retenu pour les prochaines visites.</span></label>
+    <div class="row2"><label class="f">Salarié<input name="salarie" value="${esc(d.salarie || '')}" placeholder="Nom, initiales ou matricule"><span class="hint">Lu dans votre logiciel ; modifiable (initiales…).</span></label>
+    <label class="f">Poste<input name="poste" list="postesOcr" value="${esc(d.posteActuel || postes[0] || '')}"><datalist id="postesOcr">${postes.map(p => `<option value="${esc(p)}">`).join('')}</datalist><span class="hint">Lu dans « Poste(s) occupé(s) » : vérifiez l'orthographe.</span></label></div>
+    <div class="f"><div class="seg"><label><input type="radio" name="choix" value="amen" checked>🛠️ Créer un aménagement</label><label><input type="radio" name="choix" value="visite">🩺 Noter seulement la visite dans la timeline</label></div></div>
+    <div data-bloc="amen">
+      <label class="f">Aménagement préconisé <span class="hint">(apparaît dans la timeline)</span><textarea name="amenagement" style="min-height:70px" placeholder="Ex. : pas de port de charges > 10 kg…">${esc(concl)}</textarea><span class="hint" data-hintcoupe></span></label>
+      <div class="f medbox">🔒 Contexte médical <span class="hint">(vos notes au-dessus de la conclusion ; reste uniquement dans la fiche aménagement)</span>
+        <textarea name="contexte" style="min-height:110px">${esc(contexte)}</textarea></div>
+      ${lignes.some(x => x.trim()) ? `<details class="f notes-brutes" ${coupe < 0 ? 'open' : ''}><summary>📄 Notes générales lues : <b>cliquez sur la ligne où commencent les aménagements</b></summary>
+        <div class="nb-lignes">${lignes.map((x, i) => `<div class="nb-l" data-l="${i}">${esc(x) || '&nbsp;'}</div>`).join('')}</div>
+        ${d.situation ? `<div class="hint" style="margin-top:6px">Situation de travail (pour info, non importée) : ${esc(d.situation)}</div>` : ''}</details>` : ''}
+      <div class="row2"><label class="f">Temporaire ? Fin prévue le<input type="date" name="finTemp"></label>
+      <label class="f">Prochaine vérification<input type="date" name="prochaine" value="${addMonths(date, s.delaiPremier)}"></label></div>
+    </div>
+    <div data-bloc="visite" style="display:none">
+      <label class="f">Note <span class="hint">(apparaît dans la timeline : pas de donnée médicale)</span><textarea name="note" placeholder="Ex. : vu en visite de reprise, à revoir avec l'employeur pour le poste"></textarea></label>
+    </div>
+    <div class="actions"><button type="button" class="btn danger" data-ignore>🗑 Ignorer cette fiche</button><span class="grow"></span><button type="button" class="btn" data-close>Plus tard</button><button class="btn pri">Importer</button></div>`,
+    async fd => {
+      const o = Object.fromEntries(fd);
+      let entId = o.entId;
+      if (!entId) { toast("Choisissez l'entreprise.", true); return false; }
+      if (o.choix === 'amen' && !o.amenagement.trim()) { toast("Indiquez l'aménagement préconisé (ou choisissez « Noter seulement la visite »).", true); return false; }
+      if (entId === '__new') {
+        const e = { id: uid(), nom: d.employeur.trim(), couleur: COLORS[S.entreprises.length % COLORS.length], activite: '', lieu: '', effectif: '', ficheDate: '', duerpDate: '', notes: '', contacts: [] };
+        S.entreprises.push(e); entId = e.id;
+      }
+      S.settings.employeurs = S.settings.employeurs || {};
+      if (d.employeurCode) S.settings.employeurs['code:' + d.employeurCode] = entId;
+      if (d.employeur) S.settings.employeurs['nom:' + normEmp(d.employeur)] = entId;
+      const salarie = o.salarie.trim() || 'Salarié', poste = o.poste.trim();
+      if (o.choix === 'amen') {
+        const n = { id: uid(), entId, salarie, poste, amenagement: o.amenagement.trim(), contexte: o.contexte.trim(), debut: date, finTemp: o.finTemp, prochaine: o.prochaine, etat: 'verifier', historique: [] };
+        S.amenagements.push(n);
+        addEvent({ entId, date, type: 'amen', titre: `Aménagement préconisé — ${salarie}${poste ? ' (' + poste + ')' : ''}`, texte: n.amenagement, amId: n.id });
+        R.tab = 'amen';
+      } else {
+        addEvent({ entId, date, type: 'visite_med', titre: `${d.typeRdv || 'Visite médicale'} — ${salarie}${poste ? ' (' + poste + ')' : ''}`, texte: o.note.trim() });
+        R.tab = 'timeline';
+      }
+      await removeArrivee(item);
+      save(); R.page = 'ent'; R.ent = entId; R.filter = 'all';
+      toast('🩺 Visite importée');
+      if (Imports.length) setTimeout(() => importForm(Imports[0]), 300);
+    },
+    form => {
+      const sync = () => { const v = form.querySelector('[name=choix]:checked').value; form.querySelectorAll('[data-bloc]').forEach(b => b.style.display = b.dataset.bloc === v ? '' : 'none'); };
+      form.querySelectorAll('[name=choix]').forEach(r => r.onchange = sync);
+      const marque = () => {
+        form.querySelectorAll('.nb-l').forEach(x => { const i = +x.dataset.l; x.className = 'nb-l ' + (coupe < 0 ? 'ctx' : i < coupe ? 'ctx' : i === coupe ? 'cut' : 'am'); });
+        form.querySelector('[data-hintcoupe]').textContent = coupe < 0
+          ? '⚠️ Ligne « Conclusion » non trouvée : cliquez dans « Notes générales lues » ci-dessous sur la ligne où commencent les aménagements.'
+          : 'Découpé à la ligne « ' + lignes[coupe].trim().slice(0, 40) + ' ». Mauvais découpage ? Cliquez une autre ligne dans « Notes générales lues ».';
+      };
+      form.querySelectorAll('.nb-l').forEach(x => x.onclick = () => {
+        coupe = +x.dataset.l; const r = decoupeNotes(lignes, coupe);
+        form.amenagement.value = r.concl; form.contexte.value = r.avant; marque();
+      });
+      marque();
+      form.querySelector('[data-ignore]').onclick = async () => {
+        if (!confirm('Supprimer cette fiche sans l\'importer ?')) return;
+        await removeArrivee(item); dlg.close(); render(); toast('Fiche supprimée');
+        if (Imports.length) setTimeout(() => importForm(Imports[0]), 300);
+      };
+    }, true);
+}
+
+/* ================= Démarrage ================= */
+const DEFAULT_ENTS = '';
+function splash(html) { $('#root').innerHTML = `<div class="splash">${html}</div>`; }
+function showWelcome() {
+  const fs = 'showDirectoryPicker' in window;
+  splash(`<h1>📒 Suivi entreprises</h1>
+    <p class="muted">Une page par entreprise, avec sa timeline (mails, visites, CHST…), ses aménagements à revérifier, son ordonnance de prévention, les actions réalisées par l'entreprise et sa fiche contacts.</p>
+    <p><b>1. Vos entreprises</b> <span class="muted small">(une par ligne, modifiable plus tard)</span></p>
+    <textarea id="ents">${DEFAULT_ENTS}</textarea>
+    <p style="margin-top:18px"><b>2. Où ranger les données ?</b></p>
+    <p class="small muted">Choisissez ou créez un dossier sur votre PC, par exemple <i>Documents › Suivi entreprises</i>. L'outil y range ses données, et les mails et PDF que vous déposez, dans un sous-dossier par entreprise. Rien n'est envoyé sur internet.</p>
+    ${fs ? `<button class="btn pri" id="goDir" style="padding:10px 16px">📁 Choisir mon dossier et commencer</button>` : '<p style="color:var(--red)">Ce navigateur ne permet pas d\'utiliser un dossier du PC : ouvrez ce fichier avec Chrome ou Edge.</p>'}
+    <button class="btn ghost small" id="goIdb" style="margin-left:6px">Continuer sans dossier</button>`);
+  const seed = () => { if (S.entreprises.length) return; $('#ents').value.split('\n').map(x => x.trim()).filter(Boolean).forEach((nom, i) => S.entreprises.push({ id: uid(), nom, couleur: COLORS[i % COLORS.length], contacts: [] })); save(); };
+  if (fs) $('#goDir').onclick = async () => { if (await chooseDir(false)) { seed(); render(); } };
+  $('#goIdb').onclick = async () => { Store.mode = 'idb'; await kvSet('mode', 'idb'); await loadData(); seed(); render(); };
+}
+function showApiWelcome() {
+  splash(`<h1>📒 Suivi entreprises</h1>
+    <p class="muted">Bienvenue dans la version application. Tout est rangé dans une base <b>sur ce PC</b>, mails et PDF compris. Rien n'est envoyé sur internet.</p>
+    <p><b>Vous utilisiez déjà Suivi entreprises ?</b></p>
+    <button class="btn pri" id="mig" style="padding:10px 16px">📂 Récupérer mes données de l'ancienne version</button>
+    <p class="small muted" style="margin-top:6px">Choisissez votre ancien dossier « Suivi entreprises » (celui qui contient suivi-entreprises.json) : les données et tous les mails/PDF sont copiés dans l'application. L'ancien dossier n'est pas modifié.</p>
+    <p style="margin-top:22px"><b>Ou commencer à zéro</b> <span class="muted small">(vos entreprises, une par ligne)</span></p>
+    <textarea id="ents">${DEFAULT_ENTS}</textarea>
+    <button class="btn" id="zero" style="margin-top:8px">Commencer</button>`);
+  $('#mig').onclick = () => migrateForm();
+  $('#zero').onclick = () => { $('#ents').value.split('\n').map(x => x.trim()).filter(Boolean).forEach((nom, i) => S.entreprises.push({ id: uid(), nom, couleur: COLORS[i % COLORS.length], contacts: [] })); save(); render(); };
+}
+/* Reprise des données de l'ancienne version (dossier sur le PC ou sauvegarde .json). */
+function migrateForm() {
+  const hasData = S.entreprises.length || S.events.length;
+  openDlg(`<h3>📂 Récupérer les données de l'ancienne version</h3>
+    <p>Choisissez votre ancien dossier <b>Suivi entreprises</b>, celui qui contient <code>suivi-entreprises.json</code> et un sous-dossier par entreprise.</p>
+    <p class="small muted">Les données et tous les mails/PDF déposés sont <b>copiés</b> dans l'application. L'ancien dossier n'est pas modifié : vous pourrez le supprimer une fois tout vérifié.</p>
+    ${hasData ? '<p style="color:var(--red)"><b>Attention :</b> les données actuelles de l\'application seront remplacées.</p>' : ''}
+    <div id="migLog" class="small" style="white-space:pre-wrap"></div>
+    <div class="actions"><button type="button" class="btn" id="migJson">Depuis une sauvegarde .json</button><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button type="button" class="btn pri" id="migDir">📂 Choisir l'ancien dossier</button></div>`,
+    null, form => {
+      const log = t => { form.querySelector('#migLog').textContent += t + '\n'; };
+      const busy = b => form.querySelectorAll('button').forEach(x => x.disabled = b);
+      form.querySelector('#migDir').onclick = async () => {
+        let root;
+        try { root = await showDirectoryPicker({ id: 'suivi-entreprises', mode: 'read', startIn: 'documents' }); } catch (e) { if (e.name !== 'AbortError') log('⚠️ ' + e.message); return; }
+        busy(true);
+        try { await migrate(root, log); dlg.close(); render(); checkArrivees(); }
+        catch (e) { console.error(e); log('⚠️ ' + e.message); busy(false); }
+      };
+      form.querySelector('#migJson').onclick = () => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+        inp.onchange = async () => {
+          busy(true);
+          try { await migrate(null, log, JSON.parse(await inp.files[0].text())); dlg.close(); render(); }
+          catch (e) { console.error(e); log('⚠️ ' + e.message); busy(false); }
+        };
+        inp.click();
+      };
+    });
+}
+async function migrate(root, log, jsonData) {
+  let data = jsonData;
+  if (root) {
+    try { data = JSON.parse(await (await (await root.getFileHandle(DATA_FILE)).getFile()).text()); }
+    catch { throw new Error(`Ce dossier ne contient pas ${DATA_FILE}. Choisissez le dossier qui le contient.`); }
+  }
+  if (!data || !Array.isArray(data.entreprises)) throw new Error('Fichier de données non reconnu.');
+  if ((S.entreprises.length || S.events.length) && !confirm('Remplacer les données actuelles de l\'application par celles de l\'ancienne version ?')) throw new Error('Annulé.');
+  data = normalize(data);
+  log(`✓ ${data.entreprises.length} entreprises, ${data.events.length} éléments de timeline, ${data.amenagements.length} aménagements.`);
+  const all = data.events.flatMap(e => e.fichiers);
+  let ok = 0, ko = [];
+  for (const f of all) {
+    if (f.ref.startsWith('db:')) { ok++; continue; }
+    let file = null;
+    if (root && f.ref.startsWith('dir:')) {
+      try { let d = root; const p = f.ref.slice(4).split('/'); for (const x of p.slice(0, -1)) d = await d.getDirectoryHandle(x); file = await (await d.getFileHandle(p.at(-1))).getFile(); }
+      catch { file = null; }
+    }
+    if (!file) { ko.push(f.name); continue; }
+    const j = await (await api('POST', '/api/files?nom=' + encodeURIComponent(f.name), file, { 'Content-Type': file.type || 'application/octet-stream' })).json();
+    f.ref = 'db:' + j.id; ok++;
+    if (ok % 10 === 0) log(`… ${ok} fichiers copiés`);
+  }
+  if (all.length) log(`✓ ${ok} fichier${ok > 1 ? 's' : ''} copié${ok > 1 ? 's' : ''} dans l'application.`);
+  if (root) {
+    try {
+      const arr = await root.getDirectoryHandle(ARRIVEES); let n = 0;
+      for await (const [name, h] of arr.entries()) if (h.kind === 'file' && /^acte-.*\.json$/i.test(name)) { await api('POST', '/api/arrivees', await (await h.getFile()).text(), { 'Content-Type': 'application/json' }); n++; }
+      if (n) log(`✓ ${n} visite${n > 1 ? 's' : ''} en attente d'import reprise${n > 1 ? 's' : ''}.`);
+    } catch { /* pas de dossier Arrivées */ }
+  }
+  S = data; syncAmEvents(); await doSave();
+  if (ko.length) alert(`Données récupérées, mais ${ko.length} fichier(s) introuvable(s) dans l'ancien dossier (déplacés, renommés ou déposés « sans dossier ») :\n\n${ko.slice(0, 15).join('\n')}${ko.length > 15 ? '\n…' : ''}\n\nIls restent listés dans la timeline mais ne s'ouvriront pas.`);
+  toast(`✓ Données récupérées (${ok} fichier${ok > 1 ? 's' : ''})`);
+}
+async function chooseDir(switching) {
+  let h;
+  try { h = await showDirectoryPicker({ id: 'suivi-entreprises', mode: 'readwrite', startIn: 'documents' }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Dossier inaccessible : ' + e.message, true); return false; }
+  const prev = S;
+  Store.dir = h; Store.mode = 'dir';
+  const exists = await dirExists([DATA_FILE]);
+  if (exists) { await loadData(); toast('Données retrouvées dans « ' + h.name + ' »'); }
+  else if (switching && prev) { S = prev; await doSave(); toast('Données copiées dans « ' + h.name + ' » (les fichiers déjà déposés restent à leur ancien emplacement)'); }
+  else { S = blank(); }
+  await kvSet('dir', h); await kvSet('mode', 'dir');
+  if (switching) render();
+  setTimeout(checkArrivees, 500);
+  return true;
+}
+async function start() {
+  const info = await detectApi();
+  if (info) {
+    Store.mode = 'api'; Store.info = info;
+    await loadData();
+    if (!S.entreprises.length && !S.events.length) showApiWelcome(); else { render(); checkArrivees(); }
+    return;
+  }
+  let mode = null;
+  try { mode = await kvGet('mode'); } catch (e) { console.error(e); }
+  if (mode === 'dir') {
+    const h = await kvGet('dir');
+    if (h) {
+      Store.dir = h; Store.mode = 'dir';
+      const perm = h.queryPermission ? await h.queryPermission({ mode: 'readwrite' }) : 'granted';
+      if (perm === 'granted') { await loadData(); render(); checkArrivees(); return; }
+      splash(`<h1>📒 Suivi entreprises</h1><p class="muted">Pour des raisons de sécurité, le navigateur demande votre accord à chaque ouverture.</p>
+        <button class="btn pri" id="resume" style="padding:10px 16px">📁 Ouvrir mon dossier « ${esc(h.name)} »</button>
+        <button class="btn ghost small" id="other">Choisir un autre dossier</button>`);
+      $('#resume').onclick = async () => { const p = await h.requestPermission({ mode: 'readwrite' }); if (p === 'granted') { await loadData(); render(); checkArrivees(); } else toast('Accès refusé', true); };
+      $('#other').onclick = async () => { if (await chooseDir(false)) render(); };
+      return;
+    }
+  }
+  if (mode === 'idb') { Store.mode = 'idb'; await loadData(); render(); return; }
+  S = blank(); showWelcome();
+}
+start().catch(e => { console.error(e); splash(`<h1>Erreur au démarrage</h1><p>${esc(e.message)}</p>`); });
+</script>
+</body>
+</html>

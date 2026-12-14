@@ -1,0 +1,10 @@
+# Programmes compilés
+*.exe
+/suivi-entreprises
+# Données (ne jamais publier)
+*.db
+*.db-wal
+*.db-shm
+Sauvegardes/
+Arrivées/
+suivi-entreprises.json
