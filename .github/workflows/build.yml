@@ -1,0 +1,37 @@
+# Fabrique SuiviEntreprises.exe et le publie dans « Releases ».
+# Se lance quand une étiquette de version (v1.0.0, v1.1.0…) est envoyée, ou à la main (onglet Actions).
+name: Fabriquer le logiciel
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Compiler pour Windows
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o SuiviEntreprises.exe .
+      - name: Préparer le zip
+        run: |
+          mkdir paquet
+          cp SuiviEntreprises.exe scripts/import-acte.ps1 scripts/lancer-import.bat scripts/LISEZ-MOI.txt paquet/
+          cd paquet && zip -9 ../SuiviEntreprises.zip *
+      - name: Garder le zip (lancement manuel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuiviEntreprises
+          path: SuiviEntreprises.zip
+      - name: Publier la version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SuiviEntreprises.zip --title "Suivi entreprises $GITHUB_REF_NAME" --notes "Télécharger **SuiviEntreprises.zip** ci-dessous, clic droit > Extraire tout, puis lancer SuiviEntreprises.exe. Vos données ne sont pas dans ce fichier : elles restent sur votre PC."

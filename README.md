@@ -4,6 +4,12 @@ Outil **local** de suivi des entreprises pour un médecin du travail : timeline 
 
 **Aucune donnée n'est dans ce dépôt.** Le programme range les données sur le PC de l'utilisateur (`%LOCALAPPDATA%\SuiviEntreprises\suivi.db`). Il n'est accessible que depuis ce PC (127.0.0.1) et n'envoie rien sur internet.
 
+## Télécharger le logiciel
+
+👉 **[Dernière version : SuiviEntreprises.zip](https://github.com/sagounet987/suivi-dashboard/releases/latest/download/SuiviEntreprises.zip)**
+
+Clic droit sur le zip > Extraire tout, puis double-clic sur `SuiviEntreprises.exe`.
+
 ## Contenu
 
 | Fichier | Rôle |
