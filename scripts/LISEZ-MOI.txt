@@ -30,4 +30,7 @@ IMPORT DE L'ACTE
   ou import-acte.ps1 de CE dossier (sinon, recréez-le).
 
 MISES À JOUR
-  Remplacer SuiviEntreprises.exe par la nouvelle version (logiciel fermé). Les données ne bougent pas.
+  Automatiques : au démarrage, le logiciel vérifie s'il existe une nouvelle version et affiche
+  « ⬆️ Mise à jour » en haut à gauche. Un clic : il se met à jour et redémarre tout seul.
+  Seul le programme est téléchargé (depuis GitHub) ; les données ne bougent pas.
+  Version actuelle et vérification manuelle : Réglages.
