@@ -6,6 +6,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro de version à publier (ex. 1.2.0). Vide = simple essai, rien n'est publié."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -22,6 +27,8 @@ jobs:
         run: |
           V=1.0.0-dev
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; fi
+          if [[ -n "${{ inputs.version }}" ]]; then V="${{ inputs.version }}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Version=$V" -o SuiviEntreprises.exe .
       - name: Préparer le zip
         run: |
@@ -34,8 +41,8 @@ jobs:
           name: SuiviEntreprises
           path: SuiviEntreprises.zip
       - name: Publier la version
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" SuiviEntreprises.zip --title "Suivi entreprises $GITHUB_REF_NAME" --notes-file scripts/notes-version.md
+          gh release create "v$VERSION" SuiviEntreprises.zip --target "$GITHUB_SHA" --title "Suivi entreprises v$VERSION" --notes-file scripts/notes-version.md
