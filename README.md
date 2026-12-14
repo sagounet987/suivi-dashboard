@@ -10,6 +10,12 @@ Outil **local** de suivi des entreprises pour un médecin du travail : timeline 
 
 Clic droit sur le zip > Extraire tout, puis double-clic sur `SuiviEntreprises.exe`.
 
+Ensuite, plus besoin de revenir ici : au démarrage, le logiciel vérifie s'il existe une nouvelle version et propose **⬆️ Mise à jour** (programme seulement, les données ne bougent pas).
+
+## Publier une nouvelle version
+
+Envoyer une étiquette `vX.Y.Z` (par ex. `git tag v1.2.0 && git push origin v1.2.0`) : GitHub fabrique `SuiviEntreprises.zip` et le publie dans *Releases*.
+
 ## Contenu
 
 | Fichier | Rôle |

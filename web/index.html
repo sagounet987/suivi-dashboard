@@ -132,6 +132,7 @@ dialog h3{margin:0 0 12px;font-size:18px}
 .splash textarea{width:100%;min-height:150px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.err{background:var(--red)}
+.side-item.maj-item{background:var(--accent-bg);color:var(--accent);font-weight:700;margin:4px 0}
 .side-item.import-item{background:#fff4e5;color:#8a4b00;font-weight:700;margin:4px 0 8px}
 .acte-info{background:#f4f6fa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}
 .acte-info b{font-size:14px}
@@ -216,6 +217,7 @@ function dueBadge(date) {
 
 /* ================= Stockage (dossier sur le PC, ou navigateur) ================= */
 const Store = { mode: null, dir: null, info: null };
+let Maj = null;   // mise à jour disponible (version application)
 /* Mode « appli » (SuiviEntreprises.exe) : tout passe par le petit serveur local, base SQLite. */
 async function api(method, path, body, headers = {}) {
   const r = await fetch(path, { method, body, headers: { 'X-Suivi': '1', ...headers } });
@@ -490,6 +492,7 @@ function render() {
     <div class="side-top">
       <div class="side-title">📒 Suivi entreprises</div>
       <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      ${Maj?.dispo ? `<button class="side-item maj-item" data-act="majInstall">⬆️ <span class="nm">Mise à jour ${esc(Maj.derniere)}</span></button>` : ''}
       ${Imports.length ? `<button class="side-item import-item" data-act="importActe">🩺 <span class="nm">Visite${Imports.length > 1 ? 's' : ''} à importer</span><span class="cnt r">${Imports.length}</span></button>` : ''}
       <input class="side-search" id="q" placeholder="🔍 Rechercher partout…" value="${esc(R.q)}">
     </div>
@@ -683,6 +686,8 @@ function pageSettings() {
     <ul class="small"><li>Base : <code>${esc(Store.info.base)}</code></li><li>Fichiers rangés : ${Store.info.fichiers} (${sizeTxt(Store.info.tailleFichiers || 0)})</li>
     <li>Sauvegarde automatique chaque jour (14 jours conservés) : <code>${esc(Store.info.sauvegardes)}</code></li></ul>
     <p class="small muted">Ces sauvegardes sont sur le même disque : téléchargez régulièrement une sauvegarde complète et rangez-la dans un endroit validé par votre service.</p>
+    <p class="small">Version du logiciel : <b>${esc(Store.info.version)}</b>${Maj?.dispo ? ` · <b style="color:var(--accent)">version ${esc(Maj.derniere)} disponible</b>` : Maj?.erreur ? ` · <span class="muted">vérification impossible (${esc(Maj.erreur)})</span>` : Maj ? ' · à jour ✓' : ''}
+      <button class="btn sm" data-act="${Maj?.dispo ? 'majInstall' : 'majCheck'}" style="margin-left:8px">${Maj?.dispo ? '⬆️ Mettre à jour' : 'Vérifier les mises à jour'}</button></p>
     <button class="btn pri" data-act="backupDb">⬇️ Télécharger une sauvegarde complète</button>
     <button class="btn" data-act="migrate">📂 Récupérer les données de l'ancienne version</button>`
     : Store.mode === 'dir' ? `<p>Dans le dossier <b>📁 ${esc(Store.dir.name)}</b> de votre PC :</p>
@@ -1096,6 +1101,8 @@ document.addEventListener('click', async ev => {
     case 'importActe': if (Imports.length) importForm(Imports[0]); break;
     case 'backupDb': { toast('Préparation de la sauvegarde…'); try { downloadBlob(await (await api('GET', '/api/backup')).blob(), `suivi-entreprises-${today()}.db`); } catch (e) { toast('Sauvegarde impossible : ' + e.message, true); } break; }
     case 'migrate': migrateForm(); break;
+    case 'majCheck': await checkMaj(true); toast(Maj?.dispo ? `⬆️ Version ${Maj.derniere} disponible` : Maj?.erreur ? 'Vérification impossible : ' + Maj.erreur : '✓ Le logiciel est à jour'); break;
+    case 'majInstall': majInstall(); break;
     case 'exportJson': downloadBlob(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `suivi-entreprises-${today()}.json`); break;
   }
 });
@@ -1311,6 +1318,34 @@ function showApiWelcome() {
   $('#mig').onclick = () => migrateForm();
   $('#zero').onclick = () => { $('#ents').value.split('\n').map(x => x.trim()).filter(Boolean).forEach((nom, i) => S.entreprises.push({ id: uid(), nom, couleur: COLORS[i % COLORS.length], contacts: [] })); save(); render(); };
 }
+/* ---------- Mise à jour du logiciel (depuis GitHub, programme seulement) ---------- */
+async function checkMaj(force) {
+  if (Store.mode !== 'api') return;
+  try { Maj = await (await api('GET', '/api/maj' + (force ? '?force=1' : ''))).json(); } catch (e) { Maj = { erreur: e.message }; }
+  if (!dlg.open) render();
+}
+function majInstall() {
+  openDlg(`<h3>⬆️ Mettre à jour Suivi entreprises</h3>
+    <p>Version actuelle : <b>${esc(Maj.actuelle)}</b> → nouvelle version : <b>${esc(Maj.derniere)}</b></p>
+    <p class="small muted">Seul le programme est téléchargé depuis GitHub. <b>Vos données ne sont ni envoyées ni modifiées</b>. Le logiciel redémarre tout seul en quelques secondes.</p>
+    ${Maj.page ? `<p class="small"><a href="${esc(Maj.page)}" target="_blank">Voir ce qui change</a></p>` : ''}
+    <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Plus tard</button><button class="btn pri">Mettre à jour maintenant</button></div>`,
+    async () => {
+      clearTimeout(saveTimer); if (pending) await doSave(); await saving;
+      await api('POST', '/api/maj');
+      dlg.close();
+      splash(`<h1>⬆️ Mise à jour en cours…</h1><p class="muted">Ne fermez pas la fenêtre noire. Le logiciel redémarre tout seul.</p>`);
+      const cible = Maj.derniere, t0 = Date.now();
+      const attendre = async () => {
+        const i = await detectApi();
+        if (i && i.version === cible) { location.reload(); return; }
+        if (Date.now() - t0 > 60000) { splash(`<h1>Mise à jour</h1><p>Le redémarrage prend du temps. Si rien ne se passe, relancez <b>SuiviEntreprises.exe</b>.</p><button class="btn pri" onclick="location.reload()">Réessayer</button>`); return; }
+        setTimeout(attendre, 1000);
+      };
+      setTimeout(attendre, 1500);
+      return false;
+    });
+}
 /* Reprise des données de l'ancienne version (dossier sur le PC ou sauvegarde .json). */
 function migrateForm() {
   const hasData = S.entreprises.length || S.events.length;
@@ -1398,6 +1433,7 @@ async function start() {
     Store.mode = 'api'; Store.info = info;
     await loadData();
     if (!S.entreprises.length && !S.events.length) showApiWelcome(); else { render(); checkArrivees(); }
+    setTimeout(() => checkMaj(false), 2500);
     return;
   }
   let mode = null;
