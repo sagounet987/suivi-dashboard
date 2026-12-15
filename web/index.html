@@ -151,6 +151,8 @@ dialog h3{margin:0 0 12px;font-size:18px}
 .evl-l:hover{background:#f7f8fb}
 .evl-d{font-weight:700;font-size:12.5px;width:44px;flex:none;color:#4b5260}
 .evl-i{width:22px;text-align:center;flex:none}
+.evl-e{width:170px;flex:none;min-width:0;display:flex}
+.evl-e .entchip{max-width:100%;min-width:0} .evl-e .entchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evl-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13.5px}
 .evl-t .muted{font-weight:400}
 .evl-pj,.evl-c{flex:none;font-size:12px;color:var(--muted)}
@@ -752,7 +754,8 @@ function evLine(e, showEnt) {
   return `<div class="evl ${open ? 'open' : ''} ${e.masque ? 'masque' : ''} ${['amen', 'verif', 'prio'].includes(e.type) ? 'auto' : ''}" id="ev-${e.id}" data-ent="${showEnt ? 1 : ''}">
     <div class="evl-l" data-act="evToggle" data-id="${e.id}">
       <span class="evl-d">${fmtShort(e.date)}</span><span class="evl-i" title="${esc(T.l)}">${T.i}</span>
-      <span class="evl-t">${showEnt ? `<button class="entchip" data-act="ent" data-id="${e.entId}"><i style="background:${entColor(e.entId)}"></i>${esc(entName(e.entId))}</button> ` : ''}${esc(e.titre || T.l)}${qui ? ` <span class="muted">· ${esc(qui)}</span>` : ''}</span>
+      ${showEnt ? `<span class="evl-e"><button class="entchip" data-act="ent" data-id="${e.entId}" title="${esc(entName(e.entId))}"><i style="background:${entColor(e.entId)}"></i><span>${esc(entName(e.entId))}</span></button></span>` : ''}
+      <span class="evl-t">${esc(e.titre || T.l)}${qui ? ` <span class="muted">· ${esc(qui)}</span>` : ''}</span>
       ${e.fichiers.length ? `<span class="evl-pj" title="${e.fichiers.length} pièce(s) jointe(s)">📎${e.fichiers.length > 1 ? ' ' + e.fichiers.length : ''}</span>` : ''}
       ${e.relance && !e.relanceFaite ? `<span class="b amber" title="Relancer le ${fmt(e.relance)}">🔁 ${fmtShort(e.relance)}</span>` : ''}
       <span class="evl-c">${open ? '▴' : '▾'}</span>
