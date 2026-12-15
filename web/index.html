@@ -97,6 +97,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:#fafbfc}
 .todo .dt{width:96px;flex:none}
 .todo .dt b{display:block}
 .todo .what{flex:1;min-width:0}
+.todo[data-act]{cursor:pointer} .todo[data-act]:hover{border-color:#c9ccd2;background:#fcfcfd}
 .todo .acts{display:flex;gap:6px;flex:none}
 .entchip{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;cursor:pointer;background:none;border:0;padding:0;color:var(--ink)}
 .entchip i{width:4px;height:13px;border-radius:2px;display:inline-block}
@@ -708,7 +709,7 @@ function todoRow(x, showEnt = true) {
     what = `<b>Échéance de l'ordonnance</b> — ${esc(p.intitule)}<div class="small muted">${p.interlocuteur ? 'Interlocuteur : ' + esc(p.interlocuteur) : ''}</div>`;
     acts = `<button class="btn sm ok" data-act="prioDone" data-id="${p.id}">✓ Réalisée</button><button class="btn sm" data-act="prioPlus" data-id="${p.id}">+1 mois</button>`;
   }
-  return `<div class="todo ${late ? 'late' : soon ? 'soon' : ''}">
+  return `<div class="todo ${late ? 'late' : soon ? 'soon' : ''}" data-act="todoOpen" data-k="${x.k}" data-id="${x.o.id}" title="Cliquer pour ouvrir">
     <div class="dt"><b>${fmt(x.date)}</b>${dueBadge(x.date)}</div>
     <div style="font-size:18px">${ico}</div>
     <div class="what">${showEnt ? `<button class="entchip" data-act="ent" data-id="${x.entId}"><i style="background:${entColor(x.entId)}"></i>${esc(entName(x.entId))}</button><br>` : ''}${what}</div>
@@ -1460,6 +1461,14 @@ document.addEventListener('click', async ev => {
     case 'newContact': contactForm(); break;
     case 'editContact': contactForm(ent(R.ent).contacts.find(c => c.id === id)); break;
     case 'newEv': eventForm(null, { type: el.dataset.type }); break;
+    case 'todoOpen': {   // clic sur une ligne « À faire » : ouvre l'élément concerné
+      const k = el.dataset.k;
+      if (k === 'am' || k === 'fin') { const a = S.amenagements.find(x => x.id === id); if (a) { R.ent = a.entId; amForm(a); } }
+      else if (k === 'prio') { const p = S.priorites.find(x => x.id === id); if (p) { R.ent = p.entId; prioForm(p); } }
+      else if (k === 'act') { const a = S.actions.find(x => x.id === id); if (a) actionForm(a); }
+      else if (k === 'rel') { const e = S.events.find(x => x.id === id); if (e) { R.ent = e.entId; eventForm(e); } }
+      break;
+    }
     case 'editEv': { const e = S.events.find(x => x.id === id); if (e.actId) { const ac = S.actions.find(x => x.id === e.actId); if (ac) { actionForm(ac); break; } } if (e.amId && ['amen', 'verif'].includes(e.type)) { const am = S.amenagements.find(x => x.id === e.amId); if (am) { R.ent = am.entId; amForm(am); break; } } eventForm(e); break; }
     case 'pickFiles': pickFiles(files => eventForm(null, { files })); break;
     case 'openFile': { const e = S.events.find(x => x.id === el.dataset.ev); openStoredFile(e.fichiers[+el.dataset.i]); break; }
