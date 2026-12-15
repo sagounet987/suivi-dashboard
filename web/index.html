@@ -741,7 +741,7 @@ function todoRow(x, showEnt = true) {
 }
 function pageTodo() {
   const t = today(), all = dues();
-  const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7)), later = all.filter(x => x.date > addDays(t, 7) && x.date <= addDays(t, 45));
+  const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7));
   const nMasq = S.events.filter(x => x.masque).length;
   const recent = S.events.filter(x => !AMEN_TL.includes(x.type) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1).slice(0, 12);
   if (!S.entreprises.length) return `<div class="card"><h2>Bienvenue 👋</h2><p>Commencez par créer une entreprise dans la colonne de gauche.</p><button class="btn pri" data-act="newEnt">＋ Nouvelle entreprise</button></div>`;
@@ -750,7 +750,6 @@ function pageTodo() {
   ${late.map(x => todoRow(x)).join('') || '<div class="empty">Rien en retard 🎉</div>'}
   <div class="sec">🟠 Cette semaine <span class="muted small">${week.length}</span></div>
   ${week.map(x => todoRow(x)).join('') || '<div class="empty">Rien cette semaine.</div>'}
-  ${later.length ? `<div class="sec">⚪ Les semaines suivantes <span class="muted small">${later.length}</span></div>${later.map(x => todoRow(x)).join('')}` : ''}
   <div class="sec" style="margin-top:28px">🕘 Dernières activités, toutes entreprises<span style="flex:1"></span>${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
   <div class="evl-list">${recent.map(e => evLine(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}</div>`;
 }
