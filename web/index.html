@@ -687,7 +687,7 @@ function pageSettings() {
     ${Store.mode === 'api' ? `<p>Dans la base de l'application, <b>sur ce PC uniquement</b>. Les mails et PDF déposés sont rangés <b>à l'intérieur</b> : plus de dossiers ni de liens qui cassent.</p>
     <ul class="small"><li>Base : <code>${esc(Store.info.base)}</code></li><li>Fichiers rangés : ${Store.info.fichiers} (${sizeTxt(Store.info.tailleFichiers || 0)})</li>
     <li>Sauvegarde automatique chaque jour (14 jours conservés) : <code>${esc(Store.info.sauvegardes)}</code></li></ul>
-    <p class="small muted">Ces sauvegardes sont sur le même disque : téléchargez régulièrement une sauvegarde complète et rangez-la dans un endroit validé par le SISTRA.</p>
+    <p class="small muted">Ces sauvegardes sont sur le même disque : téléchargez régulièrement une sauvegarde complète et rangez-la dans un endroit validé par votre service.</p>
     <p class="small">Version du logiciel : <b>${esc(Store.info.version)}</b>${Maj?.dispo ? ` · <b style="color:var(--accent)">version ${esc(Maj.derniere)} disponible</b>` : Maj?.erreur ? ` · <span class="muted">vérification impossible (${esc(Maj.erreur)})</span>` : Maj ? ' · à jour ✓' : ''}
       <button class="btn sm" data-act="${Maj?.dispo ? 'majInstall' : 'majCheck'}" style="margin-left:8px">${Maj?.dispo ? '⬆️ Mettre à jour' : 'Vérifier les mises à jour'}</button></p>
     <button class="btn pri" data-act="backupDb">⬇️ Télécharger une sauvegarde complète</button>
