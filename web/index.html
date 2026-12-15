@@ -126,6 +126,9 @@ dialog h3{margin:0 0 12px;font-size:18px}
 .hint{font-weight:400;font-size:12px;color:var(--muted)}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center}
 .actions .grow{flex:1}
+.adh-wrap{max-height:48vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}
+table.adh{font-size:13px} table.adh th{position:sticky;top:0;background:#fff;z-index:1} table.adh td{vertical-align:top;padding:5px 6px}
+table.adh input:not([type]),table.adh select{padding:4px 6px;font-size:13px} table.adh tr.off td{opacity:.45}
 .frise{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;cursor:grab;user-select:none;scrollbar-width:thin}
 .frise.drag{cursor:grabbing}
 .fr-in{position:relative}
@@ -681,6 +684,7 @@ function render() {
   </aside>
   <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord() : pageTodo()}</div></main>
   </div>`;
+  const bl = document.querySelector('[data-bordlieu]'); if (bl) bl.onchange = () => { R.bordLieu = bl.value; render(); };
   const q = $('#q');
   setTimeout(() => { R.openMails.forEach(remplirMail); initFrise(); });
   q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -857,22 +861,36 @@ function pageBord() {
   const f = R.bordF || 'toutes', k = R.bordTri || 'nom';
   const rows = S.entreprises.map(e => ({ e, st: entStats(e) }));
   const n = { toutes: rows.length, retard: rows.filter(r => r.st.retard).length, fiche: rows.filter(r => r.st.fiche !== 'ok').length, visite: rows.filter(r => r.st.sansVisite).length };
-  const liste = rows.filter(r => f === 'toutes' || (f === 'retard' && r.st.retard) || (f === 'fiche' && r.st.fiche !== 'ok') || (f === 'visite' && r.st.sansVisite));
+  const moisCourt = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'][new Date().getMonth()];
+  const sansAcc = x => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const lieux = [...new Set(S.entreprises.map(e => e.lieu).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const opt2 = R.bordOpt || {};
+  const liste = rows.filter(r => (f === 'toutes' || (f === 'retard' && r.st.retard) || (f === 'fiche' && r.st.fiche !== 'ok') || (f === 'visite' && r.st.sansVisite))
+    && (!R.bordLieu || r.e.lieu === R.bordLieu) && (!opt2.chsct || r.e.chsct) && (!opt2.grand || Number(r.e.effectif) >= 50)
+    && (!opt2.mois || sansAcc(r.e.moisConvocation).split(/[ ,]+/).some(m => m && sansAcc(moisCourt).startsWith(m.slice(0, 3)))));
   const cle = { nom: r => r.e.nom.toLowerCase(), effectif: r => -(Number(r.e.effectif) || 0), visite: r => r.st.derniereVisite || '0', fiche: r => r.e.ficheDate || '0', am: r => -r.st.amActifs, prio: r => -r.st.prioCours, retard: r => -(r.st.retard * 100 + r.st.semaine) };
   const kk = k.replace('-', ''), sens = k.startsWith('-') ? -1 : 1, fn = cle[kk] || cle.nom;
   liste.sort((a, b) => { const x = fn(a), y = fn(b); return (x < y ? -1 : x > y ? 1 : 0) * sens; });
   const th = (c, l) => `<th class="tri ${kk === c ? 'on' : ''}" data-act="bordTri" data-k="${c}">${l}${kk === c ? (sens > 0 ? ' ▲' : ' ▼') : ''}</th>`;
   const tuile = (c, cl, l) => `<button class="tile ${cl} ${f === c ? 'sel' : ''}" data-act="bordF" data-f="${c}"><b>${n[c]}</b>${l}</button>`;
   const totAm = rows.reduce((s, r) => s + r.st.amActifs, 0), totPr = rows.reduce((s, r) => s + r.st.prioCours, 0);
-  return `<div class="head"><div class="grow"><h1>Tableau de bord</h1><div class="sub">Toutes vos entreprises d'un coup d'œil. Cliquez sur une case pour filtrer, sur une ligne pour ouvrir l'entreprise.</div></div></div>
+  return `<div class="head"><div class="grow"><h1>Tableau de bord</h1><div class="sub">Toutes vos entreprises d'un coup d'œil. Cliquez sur une case pour filtrer, sur une ligne pour ouvrir l'entreprise.</div></div>
+    <button class="btn sm" data-act="importAdh" title="Créer ou mettre à jour les entreprises depuis l'export Excel des adhérents">📥 Importer / mettre à jour (Excel)</button></div>
   <div class="tiles">
     ${tuile('toutes', '', 'entreprises')}${tuile('retard', n.retard ? 'red' : '', 'avec du retard')}${tuile('fiche', n.fiche ? 'amber' : '', "fiche d'entreprise à faire / actualiser")}${tuile('visite', n.visite ? 'amber' : '', "sans visite depuis plus d'un an")}
     <div class="tile"><b>${totAm}</b>aménagements suivis</div><div class="tile"><b>${totPr}</b>priorités d'ordonnance en cours</div>
   </div>
+  <div class="filters" style="align-items:center">
+    ${lieux.length ? `<select data-bordlieu style="width:auto;padding:4px 8px;border-radius:999px"><option value="">📍 Tous les lieux</option>${lieux.map(l => opt(l, l, R.bordLieu === l)).join('')}</select>` : ''}
+    <button class="chip ${opt2.chsct ? 'on' : ''}" data-act="bordOpt" data-o="chsct">Avec CHSCT</button>
+    <button class="chip ${opt2.grand ? 'on' : ''}" data-act="bordOpt" data-o="grand">50 salariés et +</button>
+    <button class="chip ${opt2.mois ? 'on' : ''}" data-act="bordOpt" data-o="mois">Convocations en ${moisCourt.toLowerCase()}</button>
+    <span class="small muted" style="margin-left:auto">${liste.length} entreprise${liste.length > 1 ? 's' : ''}</span>
+  </div>
   <div class="card" style="padding:6px 10px"><table class="bord">
     <tr>${th('nom', 'Entreprise')}${th('effectif', 'Effectif')}${th('visite', 'Dernière visite')}${th('fiche', "Fiche d'entreprise")}${th('am', 'Aménag.')}${th('prio', 'Ordonnance')}${th('retard', 'À faire')}</tr>
     ${liste.map(({ e, st }) => `<tr class="click" data-act="entBord" data-id="${e.id}">
-      <td><span style="background:${e.couleur};display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px"></span><b>${esc(e.nom)}</b>${e.activite ? `<div class="small muted">${esc(e.activite)}</div>` : ''}</td>
+      <td><span style="background:${e.couleur};display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px"></span><b>${esc(e.nom)}</b>${e.activite || e.lieu ? `<div class="small muted">${esc([e.lieu, e.activite].filter(Boolean).join(' · '))}</div>` : ''}</td>
       <td>${esc(e.effectif || '—')}</td>
       <td>${st.derniereVisite ? `${ilYa(st.derniereVisite)}<div class="small muted">${fmt(st.derniereVisite)}</div>` : '<span class="b amber">Aucune</span>'}</td>
       <td>${ficheTxt(e, st)}</td>
@@ -943,7 +961,16 @@ function tabFiche(e) {
       <div class="k">Effectif</div><div>${esc(e.effectif || '—')}</div>
       <div class="k">Fiche d'entreprise</div><div>${ficheBadge(e)}</div>
       <div class="k">DUERP reçu</div><div>${fmt(e.duerpDate)}</div>
+      ${e.codes?.length ? `<div class="k">N° adhérent${e.codes.length > 1 ? 's' : ''}</div><div>${e.codes.length > 6 ? `${e.codes.slice(0, 6).map(esc).join(', ')} <details style="display:inline"><summary class="link small" style="display:inline">+ ${e.codes.length - 6}</summary>${e.codes.slice(6).map(esc).join(', ')}</details>` : e.codes.map(esc).join(', ')}</div>` : ''}
+      ${e.noTahiti?.length ? `<div class="k">N° Tahiti</div><div>${e.noTahiti.map(esc).join(', ')}</div>` : ''}
+      ${e.typeAdherent ? `<div class="k">Type d'adhérent</div><div>${esc(e.typeAdherent)}</div>` : ''}
+      ${e.moisConvocation ? `<div class="k">Mois de convocation</div><div>${esc(e.moisConvocation)}</div>` : ''}
+      ${e.chsct != null ? `<div class="k">CHSCT</div><div>${e.chsct ? 'Oui' : 'Non'}</div>` : ''}
+      ${e.chargeSecu != null ? `<div class="k">Chargé de sécurité</div><div>${e.chargeSecu ? 'Oui' + (e.chargeSecuNom ? ' — ' + esc(e.chargeSecuNom) : '') : 'Non'}</div>` : ''}
+      ${e.nomsOfficiels?.length && !(e.nomsOfficiels.length === 1 && e.nomsOfficiels[0] === e.nom) ? `<div class="k">Raison${e.nomsOfficiels.length > 1 ? 's' : ''} sociale${e.nomsOfficiels.length > 1 ? 's' : ''}</div><div class="small">${e.nomsOfficiels.length > 4 ? `${e.nomsOfficiels.slice(0, 4).map(esc).join('<br>')}<details><summary class="link small">+ ${e.nomsOfficiels.length - 4} autres</summary>${e.nomsOfficiels.slice(4).map(esc).join('<br>')}</details>` : e.nomsOfficiels.map(esc).join('<br>')}</div>` : ''}
+      ${e.majAdherents ? `<div class="k">Fichier adhérents</div><div class="small muted">mis à jour le ${fmt(e.majAdherents)}</div>` : ''}
     </div>
+    ${e.notesAdherent ? `<div class="small" style="white-space:pre-wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Notes du fichier adhérents</b><br>${esc(e.notesAdherent)}</div>` : ''}
     ${e.notes ? `<div style="white-space:pre-wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${esc(e.notes)}</div>` : ''}
   </div></div>`;
 }
@@ -983,6 +1010,7 @@ function pageSettings() {
     <p class="small muted">Pour changer de PC, copiez ce dossier, puis ouvrez-le depuis l'outil.</p>
     <button class="btn" data-act="changeDir">Changer de dossier</button>`
     : `<p>Dans le stockage du navigateur. Pensez à exporter régulièrement.</p>${'showDirectoryPicker' in window ? '<button class="btn pri" data-act="changeDir">📁 Passer à un dossier sur le PC (recommandé)</button>' : ''}`}
+    <button class="btn" data-act="importAdh">📥 Importer mes adhérents (Excel)</button>
     <button class="btn" data-act="exportJson">${Store.mode === 'api' ? 'Exporter les données (.json, sans les fichiers)' : 'Exporter une sauvegarde'}</button>
   </div>
   <div class="card"><h2>Délais de vérification des aménagements</h2>
@@ -1026,10 +1054,12 @@ function entForm(e) {
     <div class="row2"><label class="f">Activité<input name="activite" value="${esc(e.activite)}"></label><label class="f">Lieu / île<input name="lieu" value="${esc(e.lieu)}"></label></div>
     <div class="row2"><label class="f">Effectif<input name="effectif" value="${esc(e.effectif)}"></label><label class="f">Couleur<input type="color" name="couleur" value="${e.couleur || COLORS[S.entreprises.length % COLORS.length]}" style="height:38px;padding:3px"></label></div>
     <div class="row2"><label class="f">Dernière fiche d'entreprise<input type="date" name="ficheDate" value="${esc(e.ficheDate)}"></label><label class="f">DUERP reçu le<input type="date" name="duerpDate" value="${esc(e.duerpDate)}"></label></div>
+    <label class="f">N° adhérent(s) <span class="hint">(séparés par des virgules : sert à reconnaître l'entreprise lors de l'import des visites)</span><input name="codes" value="${esc((e.codes || []).join(', '))}"></label>
     <label class="f">Notes générales<textarea name="notes">${esc(e.notes)}</textarea></label>
     ${actionsHtml(!isNew)}`,
     fd => {
       const o = Object.fromEntries(fd);
+      o.codes = o.codes.split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
       if (isNew) { const n = { id: uid(), contacts: [], ...o }; S.entreprises.push(n); R.page = 'ent'; R.ent = n.id; R.tab = 'timeline'; }
       else {
         if (o.nom !== e.nom && Store.mode === 'dir' && S.events.some(x => x.entId === e.id && x.fichiers.length)) toast('Les fichiers déjà déposés restent dans le dossier « ' + safeName(e.nom) + ' ».');
@@ -1496,6 +1526,7 @@ document.addEventListener('click', async ev => {
     case 'evToggle': basculerEv(id); break;
     case 'friseGo': { const ligne = basculerEv(id, true); if (ligne) { ligne.scrollIntoView({ behavior: 'smooth', block: 'center' }); ligne.classList.add('flash'); setTimeout(() => ligne.classList.remove('flash'), 1600); } break; }
     case 'bordF': R.bordF = el.dataset.f; render(); break;
+    case 'bordOpt': R.bordOpt = { ...(R.bordOpt || {}), [el.dataset.o]: !(R.bordOpt || {})[el.dataset.o] }; render(); break;
     case 'bordTri': R.bordTri = R.bordTri === el.dataset.k ? '-' + el.dataset.k : el.dataset.k; render(); break;
     case 'entBord': go({ page: 'ent', ent: id, tab: 'bord', filter: 'all' }); break;
     case 'noop': break;
@@ -1504,6 +1535,7 @@ document.addEventListener('click', async ev => {
     case 'migrate': migrateForm(); break;
     case 'majCheck': await checkMaj(true); toast(Maj?.dispo ? `⬆️ Version ${Maj.derniere} disponible` : Maj?.erreur ? 'Vérification impossible : ' + Maj.erreur : '✓ Le logiciel est à jour'); break;
     case 'majInstall': majInstall(); break;
+    case 'importAdh': pickXlsx(); break;
     case 'exportJson': downloadBlob(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `suivi-entreprises-${today()}.json`); break;
   }
 });
@@ -1585,7 +1617,9 @@ setInterval(() => { if (document.visibilityState === 'visible') checkArrivees();
 
 const normEmp = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
   .replace(/[^A-Z0-9]+/g, ' ').replace(/\b(EURL|SARL|SASU|SAS|SA|SNC|SCI|STE|SOCIETE|ETS|ETABLISSEMENTS?|GIE|SELARL)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const memeCode = (a, b) => a != null && b != null && String(a).trim() !== '' && (String(a).trim() === String(b).trim() || (!isNaN(parseFloat(a)) && parseFloat(a) === parseFloat(b)));
 function guessEnt(d) {
+  if (d.employeurCode) { const e = S.entreprises.find(x => (x.codes || []).some(c => memeCode(c, d.employeurCode))); if (e) return e.id; }
   const m = S.settings.employeurs || {};
   const byKey = (d.employeurCode && m['code:' + d.employeurCode]) || m['nom:' + normEmp(d.employeur)];
   if (byKey && ent(byKey)) return byKey;
@@ -1702,6 +1736,152 @@ function importForm(item) {
         await removeArrivee(item); dlg.close(); render(); toast('Fiche supprimée');
         if (Imports.length) setTimeout(() => importForm(Imports[0]), 300);
       };
+    }, true);
+}
+
+/* ================= Import du fichier Excel des adhérents ================= */
+async function lireXlsx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+  let fin = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error("ce n'est pas un fichier Excel .xlsx");
+  const fichiers = {}; let p = dv.getUint32(fin + 16, true);
+  for (let k = 0, n = dv.getUint16(fin + 10, true); k < n; k++) {
+    const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    fichiers[new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl))] = { meth: dv.getUint16(p + 10, true), taille: dv.getUint32(p + 20, true), pos: dv.getUint32(p + 42, true) };
+    p += 46 + nl + el + cl;
+  }
+  const lire = async nom => {
+    const f = fichiers[nom]; if (!f) return null;
+    const debut = f.pos + 30 + dv.getUint16(f.pos + 26, true) + dv.getUint16(f.pos + 28, true), data = buf.subarray(debut, debut + f.taille);
+    if (f.meth === 0) return new TextDecoder().decode(data);
+    return new TextDecoder().decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  const partages = []; const sst = await lire('xl/sharedStrings.xml');
+  if (sst) for (const si of xml(sst).getElementsByTagName('si')) partages.push([...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+  let chemin = 'xl/worksheets/sheet1.xml';
+  try {
+    const rid = xml(await lire('xl/workbook.xml')).getElementsByTagName('sheet')[0].getAttribute('r:id');
+    const r = [...xml(await lire('xl/_rels/workbook.xml.rels')).getElementsByTagName('Relationship')].find(x => x.getAttribute('Id') === rid);
+    if (r) { const t = r.getAttribute('Target'); chemin = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+  } catch { /* première feuille par défaut */ }
+  const feuille = await lire(chemin); if (!feuille) throw new Error('feuille introuvable dans le fichier');
+  const col = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const lignes = [];
+  for (const row of xml(feuille).getElementsByTagName('row')) {
+    const l = [];
+    for (const c of row.getElementsByTagName('c')) {
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+      l[col(c.getAttribute('r') || 'A')] = t === 's' ? (partages[+v] ?? '') : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : t === 'b' ? (v === '1' ? 'O' : 'N') : v;
+    }
+    lignes.push(Array.from(l, x => (x ?? '').toString().trim()));
+  }
+  return lignes;
+}
+function pickXlsx() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try { importAdhForm(adherentsDepuis(await lireXlsx(f)), f.name); } catch (e) { console.error(e); toast('Fichier illisible : ' + e.message, true); }
+  };
+  inp.click();
+}
+/* Lignes Excel → adhérents (colonnes reconnues par leur titre) */
+function adherentsDepuis(lignes) {
+  const sa = x => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const iTete = lignes.findIndex(l => l.some(c => sa(c) === 'nom adherent'));
+  if (iTete < 0) throw new Error('colonne « Nom adhérent » introuvable : est-ce bien l\'export des adhérents ?');
+  const tete = lignes[iTete].map(sa), idx = (...noms) => { for (const n of noms) { const i = tete.findIndex(t => t === n); if (i >= 0) return i; } for (const n of noms) { const i = tete.findIndex(t => t.startsWith(n)); if (i >= 0) return i; } return -1; };
+  const C = { code: idx('n adherent', 'no adherent'), mere: idx('n adherent mere', 'no adherent mere'), tahiti: idx('n tahiti', 'no tahiti'), nom: idx('nom adherent'), alias: idx('alias adherent', 'alias'),
+    mois: idx('mois de convocation'), secteur: idx('secteur'), effectif: idx('effectif previsionnel', 'effectif'), ape: idx('ape'), type: idx('type adherent'),
+    charge: idx('charge de securite'), chargeNom: idx('nom du charge de securite'), chsct: idx('chsct'), notes: idx('notes') };
+  const v = (l, k) => C[k] >= 0 ? (l[C[k]] || '') : '';
+  const code = x => /^\d+(\.\d+)?$/.test(x) ? String(parseFloat(x)) : x;
+  return lignes.slice(iTete + 1).filter(l => v(l, 'nom')).map(l => {
+    const sect = v(l, 'secteur').split(' / ').map(x => x.trim());
+    const lieu = sect[1] === 'Tahiti' ? 'Tahiti' : (sect[2] || sect[1] || '').replace(/\s+(centre m[ée]dical|en dispensaire|en entreprise|centre administratif|centre)\b.*$/i, '').trim();
+    return { code: code(v(l, 'code')), mere: code(v(l, 'mere')), tahiti: v(l, 'tahiti'), nom: v(l, 'nom').replace(/\s+/g, ' '), alias: v(l, 'alias').replace(/\s+/g, ' '),
+      mois: v(l, 'mois'), lieu, effectif: Math.round(parseFloat(v(l, 'effectif')) || 0), activite: v(l, 'ape'), type: v(l, 'type'),
+      charge: /^o/i.test(v(l, 'charge')), chargeNom: v(l, 'chargeNom'), chsct: /^o/i.test(v(l, 'chsct')), notes: v(l, 'notes') };
+  });
+}
+/* Regroupe les lignes (même nom affiché, ou règle « commence par ») et propose un rapprochement avec les entreprises existantes */
+function grouperAdherents(adh, regles) {
+  const cle = x => normEmp(x).replace(/\s+/g, ' ');
+  const groupes = new Map();
+  for (const a of adh) {
+    const aliasOk = a.alias && /[A-Za-zÀ-ÿ]/.test(a.alias) && !/@|^[a-z0-9._-]+$/.test(a.alias);   // pas un identifiant (« rh.xxx », « 57 »)
+    const base = aliasOk ? a.alias : a.nom, regle = regles.find(r => cle(base).startsWith(cle(r)) || cle(a.nom).startsWith(cle(r)));
+    const nom = regle || base, k = cle(nom);
+    if (!groupes.has(k)) groupes.set(k, { cle: k, nom, lignes: [] });
+    groupes.get(k).lignes.push(a);
+  }
+  const plusFrequent = arr => { const c = {}; arr.filter(Boolean).forEach(x => c[x] = (c[x] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+  return [...groupes.values()].map(g => {
+    const L = g.lignes, uniq = arr => [...new Set(arr.filter(Boolean))];
+    const r = { ...g, codes: uniq(L.map(x => x.code)), nomsOfficiels: uniq(L.map(x => x.nom)), noTahiti: uniq(L.map(x => x.tahiti)), meres: uniq(L.map(x => x.mere)),
+      lieu: plusFrequent(L.map(x => x.lieu)), effectif: L.reduce((s, x) => s + x.effectif, 0), activite: plusFrequent(L.map(x => x.activite)), type: plusFrequent(L.map(x => x.type)),
+      mois: uniq(L.map(x => x.mois)).join(', '), chsct: L.some(x => x.chsct), charge: L.some(x => x.charge), chargeNom: uniq(L.map(x => x.chargeNom)).join(', '),
+      notes: uniq(L.map(x => x.notes)).join('\n') };
+    // rapprochement : n° d'adhérent connu, puis nom identique, puis nom contenu
+    let cible = S.entreprises.find(e => (e.codes || []).some(c => r.codes.some(k => memeCode(c, k))));
+    if (!cible) cible = S.entreprises.find(e => [g.nom, ...r.nomsOfficiels].some(n => cle(n) === cle(e.nom)));
+    const contient = noms => { let c = null, lg = 0; S.entreprises.forEach(e => { const n = cle(e.nom); if (n.length >= 3 && n.length > lg && noms.some(x => (' ' + cle(x) + ' ').includes(' ' + n + ' '))) { c = e; lg = n.length; } }); return c; };
+    if (!cible) cible = contient(r.nomsOfficiels) || contient([g.nom]);   // d'abord la raison sociale, puis l'alias
+    r.cible = cible?.id || '';
+    return r;
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+function importAdhForm(adh, nomFichier) {
+  if (!adh.length) { toast('Aucune entreprise trouvée dans ce fichier.', true); return; }
+  let regles = S.settings.reglesRegroupement || ['VINI VINI'], groupes = grouperAdherents(adh, regles), filtre = 'toutes';
+  const ents = S.entreprises.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  openDlg(`<h3>📥 Import des adhérents — ${esc(nomFichier)}</h3>
+    <div class="acte-info" id="adhResume"></div>
+    <label class="f">Regrouper en une seule entreprise les lignes dont le nom commence par <span class="hint">(une règle par ligne ; les lignes au même nom sont toujours regroupées)</span>
+      <textarea name="regles" style="min-height:44px">${esc(regles.join('\n'))}</textarea></label>
+    <div class="filters" id="adhFiltres"></div>
+    <div class="adh-wrap"><table class="adh"><thead><tr><th><input type="checkbox" id="adhTout" checked></th><th>Nom dans le logiciel</th><th>Lignes Excel</th><th>Lieu</th><th>Effectif</th><th>Correspond à</th></tr></thead><tbody id="adhCorps"></tbody></table></div>
+    <p class="small muted">Rien n'est supprimé. Pour une entreprise existante, sa timeline, ses aménagements et vos notes sont conservés ; seules les informations du fichier (n° d'adhérent, lieu, effectif, activité…) sont mises à jour.</p>
+    <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Importer</button></div>`,
+    fd => {
+      S.settings.reglesRegroupement = regles;
+      let nNew = 0, nMaj = 0;
+      for (const g of groupes) {
+        if (!g.ok) continue;
+        let e = g.choix ? ent(g.choix) : null;
+        if (!e) { e = { id: uid(), nom: g.nomSaisi || g.nom, couleur: COLORS[S.entreprises.length % COLORS.length], activite: '', lieu: '', effectif: '', ficheDate: '', duerpDate: '', notes: '', contacts: [] }; S.entreprises.push(e); nNew++; }
+        else { nMaj++; if (g.nomSaisi && g.nomSaisi !== e.nom) e.nom = g.nomSaisi; }
+        const union = (a, b) => [...new Set([...(a || []), ...b])];
+        Object.assign(e, { codes: union(e.codes, g.codes), nomsOfficiels: union(e.nomsOfficiels, g.nomsOfficiels), noTahiti: union(e.noTahiti, g.noTahiti), groupe: g.meres,
+          lieu: g.lieu || e.lieu, effectif: g.effectif ? String(g.effectif) : e.effectif, activite: e.activite || g.activite, typeAdherent: g.type, moisConvocation: g.mois,
+          chsct: g.chsct, chargeSecu: g.charge, chargeSecuNom: g.chargeNom, notesAdherent: g.notes, majAdherents: today() });
+        if (g.chargeNom && !e.contacts.some(c => c.nom === g.chargeNom)) e.contacts.push({ id: uid(), nom: g.chargeNom, fonction: 'Chargé de sécurité', email: '', tel: '' });
+      }
+      save(); R.page = 'bord';
+      toast(`✓ ${nNew} entreprise${nNew > 1 ? 's' : ''} ajoutée${nNew > 1 ? 's' : ''}, ${nMaj} mise${nMaj > 1 ? 's' : ''} à jour`);
+    },
+    form => {
+      const corps = form.querySelector('#adhCorps');
+      const dessiner = () => {
+        groupes.forEach(g => { if (g.ok === undefined) { g.ok = true; g.choix = g.cible; g.nomSaisi = g.cible ? ent(g.cible).nom : g.nom; } });
+        const nR = groupes.filter(g => g.choix).length, nG = groupes.filter(g => g.lignes.length > 1).length;
+        form.querySelector('#adhResume').innerHTML = `<b>${adh.length} lignes</b> → <b>${groupes.length} entreprises</b>${nG ? ` (dont ${nG} regroupant plusieurs lignes)` : ''} · ${nR} correspondent à une entreprise déjà dans le logiciel, ${groupes.length - nR} nouvelles`;
+        form.querySelector('#adhFiltres').innerHTML = [['toutes', 'Toutes'], ['exist', 'Déjà dans le logiciel'], ['new', 'Nouvelles'], ['grp', 'Regroupées']].map(([k, l]) => `<button type="button" class="chip ${filtre === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+        form.querySelectorAll('#adhFiltres [data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; dessiner(); });
+        corps.innerHTML = groupes.map((g, i) => (filtre === 'toutes' || (filtre === 'exist' && g.choix) || (filtre === 'new' && !g.choix) || (filtre === 'grp' && g.lignes.length > 1)) ? `<tr class="${g.ok ? '' : 'off'}">
+          <td><input type="checkbox" data-ok="${i}" ${g.ok ? 'checked' : ''}></td>
+          <td><input data-nom="${i}" value="${esc(g.nomSaisi)}"></td>
+          <td title="${esc(g.nomsOfficiels.join('\n'))}">${g.lignes.length > 1 ? `<b>${g.lignes.length} lignes</b>` : `<span class="small">${esc(g.nomsOfficiels[0].slice(0, 34))}</span>`}<div class="small muted">n° ${esc(g.codes.slice(0, 3).join(', '))}${g.codes.length > 3 ? '…' : ''}</div></td>
+          <td class="small">${esc(g.lieu)}</td><td>${g.effectif}</td>
+          <td><select data-cible="${i}"><option value="">➕ Nouvelle entreprise</option>${ents.map(e => opt(e.id, e.nom, g.choix === e.id)).join('')}</select></td></tr>` : '').join('');
+        corps.querySelectorAll('[data-ok]').forEach(x => x.onchange = () => { groupes[+x.dataset.ok].ok = x.checked; x.closest('tr').classList.toggle('off', !x.checked); });
+        corps.querySelectorAll('[data-nom]').forEach(x => x.oninput = () => { groupes[+x.dataset.nom].nomSaisi = x.value.trim(); });
+        corps.querySelectorAll('[data-cible]').forEach(x => x.onchange = () => { const g = groupes[+x.dataset.cible]; g.choix = x.value; g.nomSaisi = x.value ? ent(x.value).nom : g.nom; dessiner(); });
+      };
+      form.querySelector('#adhTout').onchange = ev => { groupes.forEach(g => g.ok = ev.target.checked); dessiner(); };
+      form.regles.onchange = () => { regles = form.regles.value.split('\n').map(x => x.trim()).filter(Boolean); groupes = grouperAdherents(adh, regles); dessiner(); };
+      dessiner();
     }, true);
 }
 
