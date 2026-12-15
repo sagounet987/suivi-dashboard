@@ -125,6 +125,56 @@ dialog h3{margin:0 0 12px;font-size:18px}
 .hint{font-weight:400;font-size:12px;color:var(--muted)}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center}
 .actions .grow{flex:1}
+.frise{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;cursor:grab;user-select:none;scrollbar-width:thin}
+.frise.drag{cursor:grabbing}
+.fr-in{position:relative}
+.fr-m{position:absolute;top:0;bottom:0;border-left:1px solid #eef0f3}
+.fr-m span{position:absolute;top:6px;left:6px;font-size:11.5px;color:var(--muted);white-space:nowrap;text-transform:capitalize}
+.fr-m.y{border-left:2px solid #c9ccd2} .fr-m.y b{color:var(--ink);font-weight:700}
+.fr-now{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);opacity:.55}
+.fr-p{position:absolute;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;background:#fff;font-size:12px;line-height:20px;text-align:center;padding:0;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.fr-p:hover{border-color:var(--accent);transform:scale(1.25);z-index:2}
+.tl-bar{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.tl-bar .filters{margin:0;flex:1}
+.addmenu{position:relative;flex:none}
+.addmenu summary{list-style:none;cursor:pointer} .addmenu summary::-webkit-details-marker{display:none}
+.addmenu-l{position:absolute;z-index:20;top:38px;left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:250px;display:flex;flex-direction:column}
+.am-i{background:none;border:0;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+.am-i:hover{background:var(--accent-bg);color:var(--accent)}
+.am-h{font-size:11.5px;color:var(--muted);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
+.evl-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.evl-list .month{margin:0;padding:10px 14px 4px;background:#fafbfc;border-top:1px solid var(--line)}
+.evl-list .month:first-child{border-top:0}
+.evl{border-top:1px solid #f0f1f4}
+.evl-l{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;min-height:36px}
+.evl-l:hover{background:#f7f8fb}
+.evl-d{font-weight:700;font-size:12.5px;width:44px;flex:none;color:#4b5260}
+.evl-i{width:22px;text-align:center;flex:none}
+.evl-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13.5px}
+.evl-t .muted{font-weight:400}
+.evl-pj,.evl-c{flex:none;font-size:12px;color:var(--muted)}
+.evl.open{background:#fbfbfd}
+.evl.open .evl-l{background:#f3f4f8}
+.evl.auto .evl-t{font-weight:500;color:#4b5260}
+.evl.masque{opacity:.55}
+.evl.flash .evl-l{background:var(--accent-bg)}
+.evl-x{padding:8px 14px 12px 90px;cursor:default}
+.evl-txt{white-space:pre-wrap;font-size:13.5px;margin:6px 0}
+.evl-a{display:flex;gap:6px;margin-top:8px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+.stat:hover{border-color:var(--accent)}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.stat b{font-size:15px} .stat i{font-style:normal;font-size:12px;color:var(--muted)} .stat i.r{color:var(--red);font-weight:600}
+.chiffres{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:13.5px} .chiffres b{font-size:18px;margin-right:2px}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+.tile{flex:1 1 140px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:left;font:inherit;font-size:12.5px;color:var(--muted);font-weight:600}
+button.tile{cursor:pointer} button.tile:hover,.tile.sel{border-color:var(--accent)} .tile.sel{box-shadow:0 0 0 2px var(--accent-bg)}
+.tile b{display:block;font-size:24px;color:var(--ink);line-height:1.2}
+.tile.red b{color:var(--red)} .tile.amber b{color:var(--amber)}
+table.bord th.tri{cursor:pointer;user-select:none} table.bord th.tri:hover,table.bord th.on{color:var(--accent)}
+table.bord td{vertical-align:top}
+@media (max-width:900px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.evl-x{padding-left:14px}}
 .mailprev{margin-top:6px;border:1px solid var(--line);border-left:3px solid #9fb3d9;border-radius:8px;padding:7px 10px;background:#fbfcfe;cursor:default}
 .mp-h{font-size:12.5px;color:var(--ink)} .mp-x{font-size:13px;color:#4b5260;white-space:pre-line;margin:3px 0 2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .mailprev.open .mp-x,.mailprev.open .mp-h{display:none} .mp-f{display:none} .mailprev.open .mp-f{display:block;margin:6px 0}
@@ -213,6 +263,8 @@ function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + Number(n));
 const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const fmt = s => s ? parse(s).toLocaleDateString('fr-FR') : '—';
 const fmtShort = s => s ? parse(s).toLocaleDateString('fr-FR', s.slice(0, 4) === today().slice(0, 4) ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
+const ilYa = d => { if (!d) return ''; const n = diffDays(d, today()); if (n < 0) return 'dans ' + (-n) + ' j'; if (n === 0) return "aujourd'hui"; if (n === 1) return 'hier'; if (n < 45) return `il y a ${n} j`; if (n < 365) return `il y a ${Math.round(n / 30.4)} mois`; const a = Math.round(n / 365.25 * 10) / 10; return `il y a ${String(a).replace('.', ',')} an${a >= 2 ? 's' : ''}`; };
+const estMail = f => !!f.mail || /\.(msg|eml)$/i.test(f.name);
 const monthLabel = s => { const t = parse(s).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -567,8 +619,29 @@ function ficheBadge(e) {
   return `<span class="b green">${fmt(e.ficheDate)}</span>`;
 }
 
+/* Vue d'ensemble d'une entreprise (tableaux de bord) */
+function entStats(e) {
+  const t = today(), evs = S.events.filter(x => x.entId === e.id);
+  const last = ty => evs.filter(x => ty.includes(x.type)).reduce((m, x) => x.date > m ? x.date : m, '');
+  const am = S.amenagements.filter(a => a.entId === e.id && a.etat !== 'termine');
+  const pr = S.priorites.filter(p => p.entId === e.id && p.etat === 'en_cours');
+  const d = dues(e.id);
+  const fiche = !e.ficheDate ? 'absente' : diffDays(e.ficheDate, t) / 365.25 > S.settings.ficheMaxAns ? 'ancienne' : 'ok';
+  const derniereVisite = last(['visite']);
+  const sansVisite = !derniereVisite || diffDays(derniereVisite, t) > 365;
+  return {
+    derniereVisite, dernierContact: last(['visite', 'mail_env', 'mail_rec', 'appel', 'reunion']), fiche, sansVisite,
+    amActifs: am.length, amRetard: am.filter(a => a.prochaine && a.prochaine <= t).length,
+    prioCours: pr.length, prioRetard: pr.filter(p => p.echeance && p.echeance <= t).length,
+    actPlace: S.actions.filter(a => a.entId === e.id && a.etat === 'en_place').length,
+    retard: d.filter(x => x.date <= t).length, semaine: d.filter(x => x.date > t && x.date <= addDays(t, 7)).length,
+    prochaine: d.find(x => x.date > t), cible: fiche !== 'ok' || sansVisite
+  };
+}
+const ficheTxt = (e, st) => st.fiche === 'absente' ? '<span class="b red">À faire</span>' : st.fiche === 'ancienne' ? `<span class="b amber">${parse(e.ficheDate).getFullYear()} · à actualiser</span>` : `<span class="b green">${fmt(e.ficheDate)}</span>`;
+
 /* ================= Navigation & rendu ================= */
-let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '', openMails: new Set() };
+let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '', openMails: new Set(), openEv: new Set() };
 function go(o) {
   Object.assign(R, o); render(); $('main') && ($('main').scrollTop = 0);
   if (R.page === 'settings' && Store.mode === 'api') detectApi().then(i => { if (i) { Store.info = i; if (R.page === 'settings' && !dlg.open) render(); } });
@@ -587,6 +660,7 @@ function render() {
     <div class="side-top">
       <div class="side-title">📒 Suivi entreprises</div>
       <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      <button class="side-item ${R.page === 'bord' ? 'on' : ''}" data-act="go" data-page="bord">📊 <span class="nm">Tableau de bord</span></button>
       ${Maj?.dispo ? `<button class="side-item maj-item" data-act="majInstall">⬆️ <span class="nm">Mise à jour ${esc(Maj.derniere)}</span></button>` : ''}
       ${Imports.length ? `<button class="side-item import-item" data-act="importActe">🩺 <span class="nm">Visite${Imports.length > 1 ? 's' : ''} à importer</span><span class="cnt r">${Imports.length}</span></button>` : ''}
       <input class="side-search" id="q" placeholder="🔍 Rechercher partout…" value="${esc(R.q)}">
@@ -602,10 +676,10 @@ function render() {
       <div class="small muted">${Store.mode === 'api' ? '🗄️ Base locale (ce PC)' : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
     </div>
   </aside>
-  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : pageTodo()}</div></main>
+  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord() : pageTodo()}</div></main>
   </div>`;
   const q = $('#q');
-  setTimeout(() => R.openMails.forEach(remplirMail));
+  setTimeout(() => { R.openMails.forEach(remplirMail); initFrise(); });
   q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 
@@ -653,7 +727,7 @@ function pageTodo() {
   ${week.map(x => todoRow(x)).join('') || '<div class="empty">Rien cette semaine.</div>'}
   ${later.length ? `<div class="sec">⚪ Les semaines suivantes <span class="muted small">${later.length}</span></div>${later.map(x => todoRow(x)).join('')}` : ''}
   <div class="sec" style="margin-top:28px">🕘 Dernières activités, toutes entreprises<span style="flex:1"></span>${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
-  ${recent.map(e => evRow(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}`;
+  <div class="evl-list">${recent.map(e => evLine(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}</div>`;
 }
 
 /* ---------- Page entreprise ---------- */
@@ -667,20 +741,71 @@ function pageEnt() {
   return `<div class="head"><span class="ent-bar" style="background:${e.couleur};height:34px;width:7px"></span>
     <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div>
     <button class="btn sm ghost" data-act="editEnt" title="Modifier le nom, la couleur, les informations… ou supprimer l'entreprise">✏️ Modifier / supprimer</button></div>
-  <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
-  ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : tabTimeline(e)}`;
+  <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('bord', '📊 Tableau de bord', nLate)}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
+  ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : R.tab === 'bord' ? tabBord(e) : tabTimeline(e)}`;
 }
-function evRow(e, showEnt) {
-  const T = TYPES[e.type] || TYPES.note, auto = ['amen', 'verif', 'prio'].includes(e.type);
-  return `<div class="ev ${auto ? 'auto' : ''} ${e.masque ? 'masque' : ''}" data-act="editEv" data-id="${e.id}">
-    <div class="ev-date">${fmtShort(e.date)}</div><div class="ev-ico">${T.i}</div>
-    <div>${showEnt ? `<button class="entchip" data-act="ent" data-id="${e.entId}"><i style="background:${entColor(e.entId)}"></i>${esc(entName(e.entId))}</button> ` : ''}
-      <div class="ev-t">${esc(e.titre || T.l)} <span class="muted">· ${T.l}</span></div>
-      ${e.texte ? `<div class="ev-x">${esc(e.texte)}</div>` : ''}
-      ${e.fichiers.map((f, i) => f.mail || /\.(msg|eml)$/i.test(f.name) ? apercuMail(e, f, i) : '').join('')}
-      ${e.fichiers.some(f => !(f.mail || /\.(msg|eml)$/i.test(f.name))) || e.relance ? `<div class="chips">${e.fichiers.map((f, i) => f.mail || /\.(msg|eml)$/i.test(f.name) ? '' : `<span class="file" data-act="openFile" data-ev="${e.id}" data-i="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.name)}</span></span>`).join('')}
-        ${e.relance ? (e.relanceFaite ? `<span class="b grey">Relance faite</span>` : `<span class="b amber">🔁 Relancer le ${fmt(e.relance)}</span>`) : ''}</div>` : ''}
-    </div><button class="btn sm ghost hidebtn" data-act="toggleHide" data-id="${e.id}" title="${e.masque ? 'Remettre dans la timeline' : 'Masquer cet élément peu important'}">${e.masque ? '👁 Réafficher' : '🙈 Masquer'}</button></div>`;
+/* ---------- Timeline : une ligne par élément, détail au clic ---------- */
+function evLine(e, showEnt) {
+  const T = TYPES[e.type] || TYPES.note, open = R.openEv.has(e.id);
+  const m1 = e.fichiers.find(estMail), qui = m1?.mail?.from ? nomCourt(m1.mail.from) : '';
+  return `<div class="evl ${open ? 'open' : ''} ${e.masque ? 'masque' : ''} ${['amen', 'verif', 'prio'].includes(e.type) ? 'auto' : ''}" id="ev-${e.id}" data-ent="${showEnt ? 1 : ''}">
+    <div class="evl-l" data-act="evToggle" data-id="${e.id}">
+      <span class="evl-d">${fmtShort(e.date)}</span><span class="evl-i" title="${esc(T.l)}">${T.i}</span>
+      <span class="evl-t">${showEnt ? `<button class="entchip" data-act="ent" data-id="${e.entId}"><i style="background:${entColor(e.entId)}"></i>${esc(entName(e.entId))}</button> ` : ''}${esc(e.titre || T.l)}${qui ? ` <span class="muted">· ${esc(qui)}</span>` : ''}</span>
+      ${e.fichiers.length ? `<span class="evl-pj" title="${e.fichiers.length} pièce(s) jointe(s)">📎${e.fichiers.length > 1 ? ' ' + e.fichiers.length : ''}</span>` : ''}
+      ${e.relance && !e.relanceFaite ? `<span class="b amber" title="Relancer le ${fmt(e.relance)}">🔁 ${fmtShort(e.relance)}</span>` : ''}
+      <span class="evl-c">${open ? '▴' : '▾'}</span>
+    </div>
+    ${open ? `<div class="evl-x" data-act="noop">
+      <div class="small muted">${esc(T.l)} · ${fmt(e.date)}${e.relance ? ` · ${e.relanceFaite ? 'relance faite' : '🔁 relancer le ' + fmt(e.relance)}` : ''}</div>
+      ${e.texte ? `<div class="evl-txt">${esc(e.texte)}</div>` : ''}
+      ${e.fichiers.map((f, i) => estMail(f) ? apercuMail(e, f, i) : '').join('')}
+      ${e.fichiers.some(f => !estMail(f)) ? `<div class="chips">${e.fichiers.map((f, i) => estMail(f) ? '' : `<span class="file" data-act="openFile" data-ev="${e.id}" data-i="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.name)}</span></span>`).join('')}</div>` : ''}
+      <div class="evl-a"><button class="btn sm" data-act="editEv" data-id="${e.id}">✏️ Modifier</button><button class="btn sm ghost" data-act="toggleHide" data-id="${e.id}">${e.masque ? '👁 Réafficher' : '🙈 Masquer'}</button></div>
+    </div>` : ''}
+  </div>`;
+}
+function basculerEv(id, forcer) {
+  const e = S.events.find(x => x.id === id), el = document.getElementById('ev-' + id); if (!e || !el) return;
+  if (forcer || !R.openEv.has(id)) R.openEv.add(id); else R.openEv.delete(id);
+  el.outerHTML = evLine(e, !!el.dataset.ent);
+  R.openMails.forEach(remplirMail);
+  return document.getElementById('ev-' + id);
+}
+/* ---------- Frise chronologique horizontale ---------- */
+const FR_W = 84, FR_PAD = 16; // largeur d'un mois, marge à chaque bout (px)
+function frise(evs) {
+  if (!evs.length) return '';
+  const t = today(), now = parse(t);
+  let debut = parse(evs.reduce((m, x) => x.date < m ? x.date : m, t)); debut = new Date(debut.getFullYear(), debut.getMonth(), 1);
+  const mini = new Date(now.getFullYear(), now.getMonth() - 11, 1); if (debut > mini) debut = mini;
+  const fin = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const nMois = (fin.getFullYear() - debut.getFullYear()) * 12 + fin.getMonth() - debut.getMonth();
+  const xDe = d => { const dd = parse(d), mi = (dd.getFullYear() - debut.getFullYear()) * 12 + dd.getMonth() - debut.getMonth(), nj = new Date(dd.getFullYear(), dd.getMonth() + 1, 0).getDate(); return FR_PAD + mi * FR_W + (dd.getDate() - .5) / nj * FR_W; };
+  const lignes = [], pts = [];
+  evs.slice().sort((a, b) => a.date < b.date ? -1 : 1).forEach(e => { const x = xDe(e.date); let r = lignes.findIndex(lx => x - lx >= 22); if (r < 0) r = Math.min(lignes.length, 3); lignes[r] = x; pts.push({ e, x, r }); });
+  const nL = Math.min(Math.max(lignes.length, 1), 4);
+  const mois = Array.from({ length: nMois }, (_, i) => { const d = new Date(debut.getFullYear(), debut.getMonth() + i, 1); return { i, an: d.getFullYear(), nouvelAn: d.getMonth() === 0 || i === 0, l: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') }; });
+  return `<div class="frise" id="frise" title="Faites défiler avec la molette ou en glissant">
+    <div class="fr-in" style="width:${nMois * FR_W + 2 * FR_PAD}px;height:${34 + nL * 24}px">
+      ${mois.map(m => `<div class="fr-m ${m.nouvelAn ? 'y' : ''}" style="left:${FR_PAD + m.i * FR_W}px;width:${FR_W}px"><span>${m.l}${m.nouvelAn ? ` <b>${m.an}</b>` : ''}</span></div>`).join('')}
+      <div class="fr-now" style="left:${xDe(t)}px" title="Aujourd'hui"></div>
+      ${pts.map(p => `<button class="fr-p" style="left:${p.x - 11}px;top:${30 + p.r * 24}px" data-act="friseGo" data-id="${p.e.id}" title="${fmt(p.e.date)} — ${esc(p.e.titre || TYPES[p.e.type]?.l || '')}">${TYPES[p.e.type]?.i || '•'}</button>`).join('')}
+    </div></div>`;
+}
+function initFrise() {
+  const fr = document.getElementById('frise'); if (!fr) return;
+  const cle = R.ent + '|' + R.filter;
+  fr.scrollLeft = R.friseCle === cle && R.friseX != null ? R.friseX : fr.scrollWidth;
+  R.friseCle = cle;
+  fr.onscroll = () => { R.friseX = fr.scrollLeft; };
+  fr.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { fr.scrollLeft += e.deltaY; e.preventDefault(); } };
+  let x0 = null, s0 = 0, bouge = false;
+  fr.onpointerdown = e => { if (e.button !== 0) return; x0 = e.clientX; s0 = fr.scrollLeft; bouge = false; };
+  fr.onpointermove = e => { if (x0 === null) return; if (Math.abs(e.clientX - x0) > 4) { bouge = true; fr.classList.add('drag'); } if (bouge) fr.scrollLeft = s0 - (e.clientX - x0); };
+  const stop = () => { x0 = null; setTimeout(() => fr.classList.remove('drag')); };
+  fr.onpointerup = stop; fr.onpointerleave = stop;
+  fr.addEventListener('click', e => { if (fr.classList.contains('drag')) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function tabTimeline(e) {
   const f = FILTERS.find(x => x[0] === R.filter) || FILTERS[0];
@@ -689,13 +814,70 @@ function tabTimeline(e) {
   const nAm = f[0] === 'all' ? S.events.filter(x => x.entId === e.id && AMEN_TL.includes(x.type) && (R.showHidden || !x.masque)).length : 0;
   const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type) || (f[0] === 'note' && x.fichiers.length)) && !(f[0] === 'all' && AMEN_TL.includes(x.type)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
   let html = '', month = '';
-  evs.forEach(x => { const m = monthLabel(x.date); if (m !== month) { month = m; html += `<div class="month">${m}</div>`; } html += evRow(x); });
-  return `<div class="quick">${MANUAL.filter(k => k !== 'mail_rec').map(k => `<button class="btn" data-act="newEv" data-type="${k}">${TYPES[k].i} ${k === 'mail_env' ? 'Mail' : TYPES[k].l}</button>`).join('')}<button class="btn" data-act="newAction" title="Ce que l'entreprise a mis en place : EPI fournis, matériel acheté, organisation changée, formation faite…">🏗️ Mesure de l'entreprise</button></div>
-  <div class="dropzone" data-act="pickFiles">📥 <b>Glissez ici un mail (.msg) ou un PDF</b>, ou cliquez pour choisir un fichier.<br><span class="small">Depuis Outlook : faites glisser le mail sur le bureau (ou Fichier › Enregistrer sous), puis déposez-le ici. L'objet et la date se remplissent tout seuls.</span></div>
-  <div class="filters">${FILTERS.map(x => `<button class="chip ${R.filter === x[0] ? 'on' : ''}" data-act="filter" data-f="${x[0]}">${x[1]}</button>`).join('')}
-    ${nMasq ? `<span style="flex:1"></span><button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
-  ${nAm ? `<div class="small muted" style="margin:-4px 0 10px">🛠️ ${nAm} élément${nAm > 1 ? 's' : ''} d'aménagement non affiché${nAm > 1 ? 's' : ''} ici : <button class="link" data-act="filter" data-f="amen">voir avec « Aménagements & ordonnance »</button></div>` : ''}
-  ${html || '<div class="empty">Rien pour l\'instant. Ajoutez un mail, une visite, une note…</div>'}`;
+  evs.forEach(x => { const m = monthLabel(x.date); if (m !== month) { month = m; html += `<div class="month">${m}</div>`; } html += evLine(x); });
+  const ajout = [['mail_env', '✉️ Mail'], ['visite', '🏭 Visite en entreprise'], ['appel', '📞 Appel'], ['reunion', '👥 CHST / réunion'], ['note', '📝 Note'], ['doc', '📄 Document']];
+  return `${frise(evs)}
+  <div class="tl-bar">
+    <details class="addmenu"><summary class="btn pri">＋ Ajouter ▾</summary><div class="addmenu-l">
+      ${ajout.map(([k, l]) => `<button class="am-i" data-act="newEv" data-type="${k}">${l}</button>`).join('')}
+      <button class="am-i" data-act="newAction" title="Ce que l'entreprise a mis en place : EPI fournis, matériel acheté…">🏗️ Mesure de l'entreprise</button>
+      <button class="am-i" data-act="pickFiles">📥 Importer un mail / PDF…</button>
+      <div class="am-h">Astuce : glissez un mail ou un PDF n'importe où sur la page.</div>
+    </div></details>
+    <div class="filters">${FILTERS.map(x => `<button class="chip ${R.filter === x[0] ? 'on' : ''}" data-act="filter" data-f="${x[0]}">${x[1]}</button>`).join('')}
+      ${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Masqués (${nMasq})`}</button>` : ''}</div>
+  </div>
+  ${nAm ? `<div class="small muted" style="margin:0 0 8px">🛠️ ${nAm} élément${nAm > 1 ? 's' : ''} d'aménagement non affiché${nAm > 1 ? 's' : ''} ici : <button class="link" data-act="filter" data-f="amen">voir avec « Aménagements & ordonnance »</button></div>` : ''}
+  <div class="evl-list">${html || '<div class="empty">Rien pour l\'instant. Cliquez sur « ＋ Ajouter » ou glissez un mail / PDF sur la page.</div>'}</div>`;
+}
+/* ---------- Onglet Tableau de bord (une entreprise) ---------- */
+function tabBord(e) {
+  const t = today(), st = entStats(e), d = dues(e.id), il1an = addMonths(t, -12);
+  const evs = S.events.filter(x => x.entId === e.id && x.date >= il1an);
+  const n = ty => evs.filter(x => ty.includes(x.type)).length;
+  const chiffres = [[n(['visite']), 'visite', 'visites en entreprise'], [n(['reunion']), 'CHST / réunion', 'CHST / réunions'], [n(['mail_env', 'mail_rec']), 'mail', 'mails'], [n(['appel']), 'appel', 'appels'], [n(['visite_med']), 'visite médicale importée', 'visites médicales importées'],
+    [S.amenagements.filter(a => a.entId === e.id && a.debut >= il1an).length, 'aménagement préconisé', 'aménagements préconisés'], [S.actions.filter(a => a.entId === e.id && a.date >= il1an).length, "mesure prise par l'entreprise", "mesures prises par l'entreprise"]].filter(x => x[0]);
+  return `<div class="strip">
+    <button class="stat" data-act="tab" data-tab="timeline"><span>🏭 Dernière visite</span><b>${st.derniereVisite ? ilYa(st.derniereVisite) : 'aucune'}</b>${st.derniereVisite ? `<i>${fmt(st.derniereVisite)}</i>` : st.dernierContact ? `<i>dernier contact ${ilYa(st.dernierContact)}</i>` : ''}</button>
+    <button class="stat" data-act="editEnt"><span>📋 Fiche d'entreprise</span><b>${ficheTxt(e, st)}</b><i>${e.duerpDate ? 'DUERP reçu le ' + fmt(e.duerpDate) : 'DUERP non reçu'}</i></button>
+    <button class="stat" data-act="tab" data-tab="amen"><span>🛠️ Aménagements</span><b>${st.amActifs ? st.amActifs + ' suivi' + (st.amActifs > 1 ? 's' : '') : 'aucun'}</b>${st.amRetard ? `<i class="r">${st.amRetard} à revérifier</i>` : ''}</button>
+    <button class="stat" data-act="tab" data-tab="prio"><span>🎯 Ordonnance</span><b>${st.prioCours ? st.prioCours + ' priorité' + (st.prioCours > 1 ? 's' : '') + ' en cours' : 'aucune'}</b>${st.prioRetard ? `<i class="r">${st.prioRetard} échéance dépassée</i>` : st.actPlace ? `<i>${st.actPlace} mesure${st.actPlace > 1 ? 's' : ''} en place</i>` : ''}</button>
+  </div>
+  <div class="sec">🔔 À faire pour ${esc(e.nom)} <span class="muted small">${d.length}</span></div>
+  ${d.map(x => todoRow(x, false)).join('') || '<div class="empty">Rien à faire pour cette entreprise 🎉</div>'}
+  <div class="sec" style="margin-top:22px">📈 Sur les 12 derniers mois</div>
+  <div class="card" style="padding:12px 16px">${chiffres.length ? `<div class="chiffres">${chiffres.map(([v, un, pl]) => `<div><b>${v}</b> ${v > 1 ? pl : un}</div>`).join('')}</div>` : '<span class="muted">Aucune activité enregistrée sur les 12 derniers mois.</span>'}</div>`;
+}
+/* ---------- Page Tableau de bord général ---------- */
+function pageBord() {
+  const f = R.bordF || 'toutes', k = R.bordTri || 'nom';
+  const rows = S.entreprises.map(e => ({ e, st: entStats(e) }));
+  const n = { toutes: rows.length, retard: rows.filter(r => r.st.retard).length, fiche: rows.filter(r => r.st.fiche !== 'ok').length, visite: rows.filter(r => r.st.sansVisite).length };
+  const liste = rows.filter(r => f === 'toutes' || (f === 'retard' && r.st.retard) || (f === 'fiche' && r.st.fiche !== 'ok') || (f === 'visite' && r.st.sansVisite));
+  const cle = { nom: r => r.e.nom.toLowerCase(), effectif: r => -(Number(r.e.effectif) || 0), visite: r => r.st.derniereVisite || '0', fiche: r => r.e.ficheDate || '0', am: r => -r.st.amActifs, prio: r => -r.st.prioCours, retard: r => -(r.st.retard * 100 + r.st.semaine) };
+  const kk = k.replace('-', ''), sens = k.startsWith('-') ? -1 : 1, fn = cle[kk] || cle.nom;
+  liste.sort((a, b) => { const x = fn(a), y = fn(b); return (x < y ? -1 : x > y ? 1 : 0) * sens; });
+  const th = (c, l) => `<th class="tri ${kk === c ? 'on' : ''}" data-act="bordTri" data-k="${c}">${l}${kk === c ? (sens > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const tuile = (c, cl, l) => `<button class="tile ${cl} ${f === c ? 'sel' : ''}" data-act="bordF" data-f="${c}"><b>${n[c]}</b>${l}</button>`;
+  const totAm = rows.reduce((s, r) => s + r.st.amActifs, 0), totPr = rows.reduce((s, r) => s + r.st.prioCours, 0);
+  return `<div class="head"><div class="grow"><h1>Tableau de bord</h1><div class="sub">Toutes vos entreprises d'un coup d'œil. Cliquez sur une case pour filtrer, sur une ligne pour ouvrir l'entreprise.</div></div></div>
+  <div class="tiles">
+    ${tuile('toutes', '', 'entreprises')}${tuile('retard', n.retard ? 'red' : '', 'avec du retard')}${tuile('fiche', n.fiche ? 'amber' : '', "fiche d'entreprise à faire / actualiser")}${tuile('visite', n.visite ? 'amber' : '', "sans visite depuis plus d'un an")}
+    <div class="tile"><b>${totAm}</b>aménagements suivis</div><div class="tile"><b>${totPr}</b>priorités d'ordonnance en cours</div>
+  </div>
+  <div class="card" style="padding:6px 10px"><table class="bord">
+    <tr>${th('nom', 'Entreprise')}${th('effectif', 'Effectif')}${th('visite', 'Dernière visite')}${th('fiche', "Fiche d'entreprise")}${th('am', 'Aménag.')}${th('prio', 'Ordonnance')}${th('retard', 'À faire')}</tr>
+    ${liste.map(({ e, st }) => `<tr class="click" data-act="entBord" data-id="${e.id}">
+      <td><span style="background:${e.couleur};display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px"></span><b>${esc(e.nom)}</b>${e.activite ? `<div class="small muted">${esc(e.activite)}</div>` : ''}</td>
+      <td>${esc(e.effectif || '—')}</td>
+      <td>${st.derniereVisite ? `${ilYa(st.derniereVisite)}<div class="small muted">${fmt(st.derniereVisite)}</div>` : '<span class="b amber">Aucune</span>'}</td>
+      <td>${ficheTxt(e, st)}</td>
+      <td>${st.amActifs || '—'}${st.amRetard ? ` <span class="b red">${st.amRetard} en retard</span>` : ''}</td>
+      <td>${st.prioCours ? st.prioCours + ' en cours' : '—'}${st.prioRetard ? ` <span class="b red">${st.prioRetard} dépassée${st.prioRetard > 1 ? 's' : ''}</span>` : ''}</td>
+      <td>${st.retard ? `<span class="b red">${st.retard} en retard</span> ` : ''}${st.semaine ? `<span class="b amber">${st.semaine} cette sem.</span>` : ''}${!st.retard && !st.semaine ? `<span class="small muted">${st.prochaine ? fmt(st.prochaine.date) : '—'}</span>` : ''}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune entreprise dans ce filtre 🎉</td></tr>'}
+  </table></div>
+  <p class="small muted">« Fiche à actualiser » : plus de ${S.settings.ficheMaxAns} ans (modifiable dans les Réglages). Cliquez sur un titre de colonne pour trier.</p>`;
 }
 function tabAmen(e) {
   // du plus récent au plus ancien (date de préconisation)
@@ -776,7 +958,7 @@ function pageSearch() {
   ${prs.length || acts.length ? `<div class="sec">Prévention</div>${prs.map(p => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${p.entId}"><button class="entchip" data-act="ent" data-id="${p.entId}"><i style="background:${entColor(p.entId)}"></i>${esc(entName(p.entId))}</button><div class="what">🎯 <b>${esc(p.intitule)}</b></div><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></div>`).join('')}
     ${acts.map(a => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${a.entId}"><button class="entchip" data-act="ent" data-id="${a.entId}"><i style="background:${entColor(a.entId)}"></i>${esc(entName(a.entId))}</button><div class="what">🏗️ <b>${esc(a.action)}</b>${a.perimetre ? ' · ' + esc(a.perimetre) : ''} <span class="muted small">depuis le ${fmt(a.date)}</span></div></div>`).join('')}` : ''}
   <div class="sec">Timeline <span class="muted small">${evs.length}</span></div>
-  ${evs.map(e => evRow(e, true)).join('') || '<div class="empty">Aucun résultat dans les timelines.</div>'}`;
+  <div class="evl-list">${evs.map(e => evLine(e, true)).join('') || '<div class="empty">Aucun résultat dans les timelines.</div>'}</div>`;
 }
 
 /* ---------- Réglages ---------- */
@@ -1261,6 +1443,7 @@ function printPrio() {
 
 /* ================= Actions (clics) ================= */
 document.addEventListener('click', async ev => {
+  document.querySelectorAll('details.addmenu[open]').forEach(d => { if (!d.contains(ev.target) || ev.target.closest('.am-i')) d.removeAttribute('open'); });
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
   if (el.closest('.ev, .todo') && el !== el.closest('.ev, .todo')) ev.stopPropagation();
@@ -1298,6 +1481,11 @@ document.addEventListener('click', async ev => {
     case 'clearQ': R.q = ''; go({ page: 'todo' }); break;
     case 'changeDir': chooseDir(true); break;
     case 'readMail': basculerMail(el.dataset.key); break;
+    case 'evToggle': basculerEv(id); break;
+    case 'friseGo': { const ligne = basculerEv(id, true); if (ligne) { ligne.scrollIntoView({ behavior: 'smooth', block: 'center' }); ligne.classList.add('flash'); setTimeout(() => ligne.classList.remove('flash'), 1600); } break; }
+    case 'bordF': R.bordF = el.dataset.f; render(); break;
+    case 'bordTri': R.bordTri = R.bordTri === el.dataset.k ? '-' + el.dataset.k : el.dataset.k; render(); break;
+    case 'entBord': go({ page: 'ent', ent: id, tab: 'bord', filter: 'all' }); break;
     case 'noop': break;
     case 'importActe': if (Imports.length) importForm(Imports[0]); break;
     case 'backupDb': { toast('Préparation de la sauvegarde…'); try { downloadBlob(await (await api('GET', '/api/backup')).blob(), `suivi-entreprises-${today()}.db`); } catch (e) { toast('Sauvegarde impossible : ' + e.message, true); } break; }
