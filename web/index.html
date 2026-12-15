@@ -597,8 +597,9 @@ function tabTimeline(e) {
   ${html || '<div class="empty">Rien pour l\'instant. Ajoutez un mail, une visite, une note…</div>'}`;
 }
 function tabAmen(e) {
-  const list = S.amenagements.filter(a => a.entId === e.id);
-  const act = list.filter(a => a.etat !== 'termine').sort((a, b) => (a.prochaine || '9') < (b.prochaine || '9') ? -1 : 1), done = list.filter(a => a.etat === 'termine');
+  // du plus récent au plus ancien (date de préconisation)
+  const list = S.amenagements.filter(a => a.entId === e.id).sort((a, b) => ((b.debut || '') + b.id).localeCompare((a.debut || '') + a.id));
+  const act = list.filter(a => a.etat !== 'termine'), done = list.filter(a => a.etat === 'termine');
   const row = a => `<tr class="click" data-act="editAm" data-id="${a.id}">
     <td><b>${esc(a.salarie)}</b>${a.contexte ? ' <span title="Contexte médical renseigné (ouvrir la fiche pour le lire)">🔒</span>' : ''}<div class="small muted">${esc(a.poste || '')}</div></td>
     <td>${esc(a.amenagement)}${a.finTemp ? `<div class="small muted">Temporaire, jusqu'au ${fmt(a.finTemp)}</div>` : ''}</td>
