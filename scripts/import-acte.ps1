@@ -71,6 +71,10 @@ if (-not $appli -and (Test-Path $appliTxt)) {
     for ($i = 0; $i -lt 30 -and -not $appli; $i++) { Start-Sleep -Milliseconds 500; $appli = AppliOuverte }
   }
 }
+if (-not $appli -and (Test-Path $appliTxt)) {
+  # Le logiciel est installé : on n'envoie JAMAIS vers l'ancien dossier (la visite y serait oubliée)
+  Message "Suivi entreprises ne répond pas.`n`nLancez SuiviEntreprises.exe, attendez que la fenêtre s'ouvre, puis recommencez." 'Warning'; return
+}
 if (-not $appli) {
   if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'suivi-entreprises.json'))) { $dossier = $PSScriptRoot }
   elseif (Test-Path $confFile) {

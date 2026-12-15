@@ -1131,8 +1131,19 @@ document.addEventListener('drop', e => {
   document.querySelectorAll('[data-drop].drop').forEach(x => x.classList.remove('drop'));
   if (dlg.open) return;
   const files = [...e.dataTransfer.files]; if (!files.length) return;
-  const json = files.find(f => /^acte-.*\.json$/i.test(f.name));
-  if (json) { json.text().then(txt => { const d = JSON.parse(txt); if (d.format !== 'suivi-acte-1') throw new Error('format inconnu'); importForm({ name: json.name, data: d, dropped: true }); }).catch(err => toast('Fiche de visite illisible : ' + err.message, true)); return; }
+  const actes = files.filter(f => /^acte-.*\.json$/i.test(f.name));
+  if (actes.length) {
+    (async () => {
+      const lus = [];
+      for (const f of actes) { try { const d = JSON.parse(await f.text()); if (d.format === 'suivi-acte-1') lus.push({ name: f.name, data: d, dropped: true }); } catch { /* fiche illisible */ } }
+      if (!lus.length) { toast('Fiche de visite illisible.', true); return; }
+      if (Store.mode === 'api') {   // on les range avec les autres visites à importer
+        for (const x of lus) await api('POST', '/api/arrivees', JSON.stringify(x.data), { 'Content-Type': 'application/json' });
+        await checkArrivees(); toast(`🩺 ${lus.length} visite${lus.length > 1 ? 's' : ''} ajoutée${lus.length > 1 ? 's' : ''} : « Visites à importer » en haut à gauche`);
+      } else { Imports = Imports.concat(lus.slice(1)); importForm(lus[0]); }
+    })();
+    return;
+  }
   const t = e.target.closest?.('[data-drop]');
   const entId = t ? t.dataset.drop : R.page === 'ent' ? R.ent : null;
   if (!entId) { toast("Déposez le fichier sur une entreprise (dans la colonne de gauche) ou ouvrez d'abord sa page."); return; }

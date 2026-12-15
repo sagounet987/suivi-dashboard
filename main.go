@@ -369,6 +369,7 @@ func apiFile(w http.ResponseWriter, r *http.Request) {
 func apiArrivees(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
+		recupererAnciennesArrivees()
 		rows, err := db.Query(`SELECT id, json FROM arrivees ORDER BY recu, id`)
 		if err != nil {
 			fail(w, 500, err)
@@ -509,5 +510,40 @@ func rememberExePath() {
 	d := filepath.Join(cfg, "SuiviEntreprises")
 	if os.MkdirAll(d, 0o700) == nil {
 		os.WriteFile(filepath.Join(d, "appli.txt"), []byte(exe), 0o600)
+	}
+}
+
+// Si un ancien script dépose encore des visites dans le dossier « Arrivées » de l'ancienne
+// version (chemin noté dans %APPDATA%\SuiviEntreprises\dossier.txt), on les récupère ici
+// pour qu'aucune visite ne soit oubliée. Les fiches récupérées sont retirées du dossier.
+func recupererAnciennesArrivees() {
+	cfg, err := os.UserConfigDir()
+	if err != nil {
+		return
+	}
+	b, err := os.ReadFile(filepath.Join(cfg, "SuiviEntreprises", "dossier.txt"))
+	if err != nil {
+		return
+	}
+	dossier := strings.TrimSpace(strings.TrimPrefix(string(b), "\ufeff"))
+	if dossier == "" {
+		return
+	}
+	fichiers, _ := filepath.Glob(filepath.Join(dossier, "Arrivées", "acte-*.json"))
+	for _, f := range fichiers {
+		body, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		body = []byte(strings.TrimPrefix(string(body), "\ufeff"))
+		var probe map[string]any
+		if json.Unmarshal(body, &probe) != nil || probe["format"] != "suivi-acte-1" {
+			continue
+		}
+		id := "acte-" + time.Now().Format("20060102-150405") + "-" + newID()[:6]
+		if _, err := db.Exec(`INSERT INTO arrivees(id, recu, json) VALUES(?, ?, ?)`, id, now(), string(body)); err == nil {
+			os.Remove(f)
+			fmt.Println("  🩺 Visite récupérée depuis l'ancien dossier :", filepath.Base(f))
+		}
 	}
 }
