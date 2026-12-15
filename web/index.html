@@ -569,7 +569,8 @@ function pageEnt() {
   const lastVisit = S.events.filter(x => x.entId === e.id && x.type === 'visite').sort((a, b) => a.date < b.date ? 1 : -1)[0];
   const tab = (k, l, n) => `<button class="tab ${R.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${n ? `<span class="cnt a">${n}</span>` : ''}</button>`;
   return `<div class="head"><span class="ent-bar" style="background:${e.couleur};height:34px;width:7px"></span>
-    <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div></div>
+    <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div>
+    <button class="btn sm ghost" data-act="editEnt" title="Modifier le nom, la couleur, les informations… ou supprimer l'entreprise">✏️ Modifier / supprimer</button></div>
   <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
   ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : tabTimeline(e)}`;
 }
@@ -750,15 +751,19 @@ function entForm(e) {
       }
       save();
     },
-    form => bindDel(form, async () => {
-      if (!confirm(`Supprimer « ${e.nom} » ainsi que sa timeline, ses aménagements, son ordonnance et ses actions ?${Store.mode === 'dir' ? '\n(Les fichiers restent dans le dossier du PC.)' : ''}`)) return;
+    form => { const b = form.querySelector('[data-del]'); if (b) b.onclick = async () => {
+      const n = k => S[k].filter(x => x.entId === e.id).length;
+      const evs = S.events.filter(x => x.entId === e.id), nf = evs.reduce((t, x) => t + x.fichiers.length, 0);
+      const detail = [[n('events'), 'élément(s) de timeline'], [nf, 'mail(s) / PDF'], [n('amenagements'), 'aménagement(s)'], [n('priorites'), "priorité(s) d'ordonnance"], [n('actions'), 'action(s)']].filter(x => x[0]).map(x => `• ${x[0]} ${x[1]}`).join('\n');
+      if (!confirm(`Supprimer définitivement « ${e.nom} » ?${detail ? '\n\nSeront aussi supprimés :\n' + detail : '\n\n(Elle est vide.)'}${Store.mode === 'dir' && nf ? '\n\n(Les fichiers restent dans le dossier du PC.)' : ''}`)) return;
+      if (Store.mode !== 'dir') for (const x of evs) for (const f of x.fichiers) await delFile(f.ref);
       S.entreprises = S.entreprises.filter(x => x.id !== e.id);
       S.events = S.events.filter(x => x.entId !== e.id);
       S.amenagements = S.amenagements.filter(x => x.entId !== e.id);
       S.priorites = S.priorites.filter(x => x.entId !== e.id);
       S.actions = S.actions.filter(x => x.entId !== e.id);
-      R.page = 'todo'; save();
-    }));
+      R.page = 'todo'; save(); dlg.close(); render(); toast(`« ${e.nom} » supprimée`);
+    }; });
 }
 function contactForm(c) {
   const e = ent(R.ent), isNew = !c; c = c || {};
