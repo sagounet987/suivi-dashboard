@@ -28,6 +28,13 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
 .side-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 10px 4px}
 .ent-bar{width:5px;height:18px;border-radius:3px;flex:none}
 .side-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-item .pin{opacity:0;font-size:12px;filter:grayscale(1);flex:none;padding:0 2px}
+.side-item:hover .pin{opacity:.6} .side-item .pin:hover{opacity:1;filter:none}
+.side-item.pinned .pin{opacity:0} .side-item.pinned:hover .pin{opacity:.9;filter:none}
+.side-toggle{display:flex;align-items:center;gap:6px;background:none;border:0;cursor:pointer;width:calc(100% - 20px);text-align:left;padding:0;margin-top:14px}
+.side-toggle .muted{font-weight:600}
+.side-hint{font-size:12px;color:var(--muted);padding:4px 10px 6px;line-height:1.35}
+table.bord .pin{cursor:pointer;opacity:.25;filter:grayscale(1);margin-right:6px;font-size:12px} table.bord .pin.on{opacity:1;filter:none} table.bord tr:hover .pin{opacity:.7}
 .side-item.drop{outline:2px dashed var(--accent);background:var(--accent-bg)}
 .cnt{font-size:11px;font-weight:700;border-radius:10px;padding:0 7px;line-height:18px}
 .cnt.r{background:var(--red);color:#fff} .cnt.a{background:var(--amber-bg);color:var(--amber)}
@@ -672,9 +679,19 @@ function render() {
       <input class="side-search" id="q" placeholder="🔍 Rechercher partout…" value="${esc(R.q)}">
     </div>
     <div class="side-list">
-      <div class="side-label">Entreprises</div>
-      ${ents.map(e => { const d = all.filter(x => x.entId === e.id), l = d.filter(x => x.date <= t).length, w = d.filter(x => x.date > t && x.date <= addDays(t, 7)).length;
-        return `<button class="side-item ${R.page === 'ent' && R.ent === e.id ? 'on' : ''}" data-act="ent" data-id="${e.id}" data-drop="${e.id}"><span class="ent-bar" style="background:${e.couleur}"></span><span class="nm">${esc(e.nom)}</span>${l ? `<span class="cnt r">${l}</span>` : w ? `<span class="cnt a">${w}</span>` : ''}</button>`; }).join('')}
+      ${(() => {
+        const item = e => { const d = all.filter(x => x.entId === e.id), l = d.filter(x => x.date <= t).length, w = d.filter(x => x.date > t && x.date <= addDays(t, 7)).length;
+          return `<button class="side-item ${R.page === 'ent' && R.ent === e.id ? 'on' : ''} ${e.epingle ? 'pinned' : ''}" data-act="ent" data-id="${e.id}" data-drop="${e.id}"><span class="ent-bar" style="background:${e.couleur}"></span><span class="nm">${esc(e.nom)}</span>${l ? `<span class="cnt r">${l}</span>` : w ? `<span class="cnt a">${w}</span>` : ''}<span class="pin" data-act="pin" data-id="${e.id}" title="${e.epingle ? 'Désépingler' : 'Épingler en haut'}">📌</span></button>`; };
+        const pins = ents.filter(e => e.epingle), ouvert = !pins.length || R.sideAll || !!R.sideQ;
+        const q = normEmp(R.sideQ || ''), liste = ents.filter(e => !e.epingle).filter(e => !q || normEmp(e.nom).includes(q) || (e.nomsOfficiels || []).some(n => normEmp(n).includes(q)) || (e.codes || []).some(c => String(c).startsWith(R.sideQ.trim())));
+        const courante = R.page === 'ent' && ent(R.ent) && !ent(R.ent).epingle && !ouvert ? ent(R.ent) : null;
+        const nRetard = ents.filter(e => !e.epingle && all.some(x => x.entId === e.id && x.date <= t)).length;
+        return `<div class="side-label">📌 Épinglées</div>
+          ${pins.map(item).join('') || '<div class="side-hint">Épinglez les entreprises que vous suivez le plus : 📌 en haut de leur page, ou au survol d\'une entreprise ci-dessous.</div>'}
+          ${courante ? `<div class="side-label" style="margin-top:8px">Ouverte</div>${item(courante)}` : ''}
+          <button class="side-label side-toggle" data-act="sideAll">${ouvert ? '▾' : '▸'} ${pins.length ? 'Autres entreprises' : 'Toutes les entreprises'} <span class="muted">${ents.length - pins.length}</span>${!ouvert && nRetard ? ` <span class="cnt r" title="Entreprises non épinglées avec du retard">${nRetard}</span>` : ''}</button>
+          ${ouvert ? `<input class="side-search" id="sideQ" placeholder="Filtrer (nom ou n° d'adhérent)…" value="${esc(R.sideQ || '')}">${liste.map(item).join('') || '<div class="side-hint">Aucune entreprise.</div>'}` : ''}`;
+      })()}
       <button class="side-item" data-act="newEnt" style="color:var(--accent)">＋ <span class="nm">Nouvelle entreprise</span></button>
     </div>
     <div class="side-bottom">
@@ -685,6 +702,7 @@ function render() {
   <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord() : pageTodo()}</div></main>
   </div>`;
   const bl = document.querySelector('[data-bordlieu]'); if (bl) bl.onchange = () => { R.bordLieu = bl.value; render(); };
+  const sq = $('#sideQ'); if (sq) sq.oninput = () => { R.sideQ = sq.value; const pos = sq.selectionStart; render(); const n = $('#sideQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
   const q = $('#q');
   setTimeout(() => { R.openMails.forEach(remplirMail); initFrise(); });
   q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -747,6 +765,7 @@ function pageEnt() {
   const tab = (k, l, n) => `<button class="tab ${R.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${n ? `<span class="cnt a">${n}</span>` : ''}</button>`;
   return `<div class="head"><span class="ent-bar" style="background:${e.couleur};height:34px;width:7px"></span>
     <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div>
+    <button class="btn sm ${e.epingle ? '' : 'ghost'}" data-act="pin" data-id="${e.id}" title="${e.epingle ? 'Retirer des entreprises épinglées' : 'Garder cette entreprise en haut de la colonne de gauche'}">📌 ${e.epingle ? 'Épinglée' : 'Épingler'}</button>
     <button class="btn sm ghost" data-act="editEnt" title="Modifier le nom, la couleur, les informations… ou supprimer l'entreprise">✏️ Modifier / supprimer</button></div>
   <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('bord', '📊 Tableau de bord', nLate)}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
   ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : R.tab === 'bord' ? tabBord(e) : tabTimeline(e)}`;
@@ -890,7 +909,7 @@ function pageBord() {
   <div class="card" style="padding:6px 10px"><table class="bord">
     <tr>${th('nom', 'Entreprise')}${th('effectif', 'Effectif')}${th('visite', 'Dernière visite')}${th('fiche', "Fiche d'entreprise")}${th('am', 'Aménag.')}${th('prio', 'Ordonnance')}${th('retard', 'À faire')}</tr>
     ${liste.map(({ e, st }) => `<tr class="click" data-act="entBord" data-id="${e.id}">
-      <td><span style="background:${e.couleur};display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px"></span><b>${esc(e.nom)}</b>${e.activite || e.lieu ? `<div class="small muted">${esc([e.lieu, e.activite].filter(Boolean).join(' · '))}</div>` : ''}</td>
+      <td><span class="pin ${e.epingle ? 'on' : ''}" data-act="pin" data-id="${e.id}" title="${e.epingle ? 'Désépingler' : 'Épingler'}">📌</span><span style="background:${e.couleur};display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px"></span><b>${esc(e.nom)}</b>${e.activite || e.lieu ? `<div class="small muted">${esc([e.lieu, e.activite].filter(Boolean).join(' · '))}</div>` : ''}</td>
       <td>${esc(e.effectif || '—')}</td>
       <td>${st.derniereVisite ? `${ilYa(st.derniereVisite)}<div class="small muted">${fmt(st.derniereVisite)}</div>` : '<span class="b amber">Aucune</span>'}</td>
       <td>${ficheTxt(e, st)}</td>
@@ -1526,6 +1545,8 @@ document.addEventListener('click', async ev => {
     case 'evToggle': basculerEv(id); break;
     case 'friseGo': { const ligne = basculerEv(id, true); if (ligne) { ligne.scrollIntoView({ behavior: 'smooth', block: 'center' }); ligne.classList.add('flash'); setTimeout(() => ligne.classList.remove('flash'), 1600); } break; }
     case 'bordF': R.bordF = el.dataset.f; render(); break;
+    case 'pin': { const e = ent(id); if (e) { e.epingle = !e.epingle; save(); render(); toast(e.epingle ? `📌 « ${e.nom} » épinglée en haut à gauche` : `« ${e.nom} » désépinglée`); } break; }
+    case 'sideAll': R.sideAll = !R.sideAll; if (!R.sideAll) R.sideQ = ''; render(); break;
     case 'bordOpt': R.bordOpt = { ...(R.bordOpt || {}), [el.dataset.o]: !(R.bordOpt || {})[el.dataset.o] }; render(); break;
     case 'bordTri': R.bordTri = R.bordTri === el.dataset.k ? '-' + el.dataset.k : el.dataset.k; render(); break;
     case 'entBord': go({ page: 'ent', ent: id, tab: 'bord', filter: 'all' }); break;
