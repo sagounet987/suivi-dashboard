@@ -125,6 +125,19 @@ dialog h3{margin:0 0 12px;font-size:18px}
 .hint{font-weight:400;font-size:12px;color:var(--muted)}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center}
 .actions .grow{flex:1}
+.mailprev{margin-top:6px;border:1px solid var(--line);border-left:3px solid #9fb3d9;border-radius:8px;padding:7px 10px;background:#fbfcfe;cursor:default}
+.mp-h{font-size:12.5px;color:var(--ink)} .mp-x{font-size:13px;color:#4b5260;white-space:pre-line;margin:3px 0 2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mailprev.open .mp-x,.mailprev.open .mp-h{display:none} .mp-f{display:none} .mailprev.open .mp-f{display:block;margin:6px 0}
+.mailprev .link{font-size:12.5px}
+.mail-h{font-size:13px;display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.mail-h .k{display:inline-block;width:42px;color:var(--muted);font-size:12px}
+.mail-pj{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.mail-pj .file{font:inherit;font-size:12.5px} .mail-pj .file[disabled]{opacity:.5;cursor:not-allowed}
+.mail-frame{width:100%;border:0;min-height:60px;display:block;background:#fff}
+.mail-txt{white-space:pre-wrap;font-size:13.5px;line-height:1.45}
+.mail-cite{border-left:3px solid #d0d4db;padding-left:10px;margin-top:10px;color:#555}
+.mail-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mailview{max-height:65vh;overflow:auto}
 .mailbody{white-space:pre-wrap;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:50vh;overflow:auto;font-size:13.5px}
 /* --- Écrans d'accueil --- */
 .splash{max-width:620px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px}
@@ -365,6 +378,83 @@ function parseCFB(buf) {
   return { entries, children, readStream };
 }
 function htmlToText(h) { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script').forEach(x => x.remove()); return (d.body?.innerText || d.body?.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+function decodeHtmlBytes(b) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { /* pas de l'UTF-8 */ }
+  const cs = (new TextDecoder('latin1').decode(b.subarray(0, 2000)).match(/charset=["']?([\w-]+)/i) || [])[1];
+  try { return new TextDecoder(cs || 'windows-1252').decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
+}
+/* Corps RTF compressé d'Outlook (PR_RTF_COMPRESSED, format LZFu) */
+const RTF_PRE = '{\\rtf1\\ansi\\mac\\deff0\\deftab720{\\fonttbl;}{\\f0\\fnil \\froman \\fswiss \\fmodern \\fscript \\fdecor MS Sans SerifSymbolArialTimes New RomanCourier{\\colortbl\\red0\\green0\\blue0\r\n\\par \\pard\\plain\\f0\\fs20\\b\\i\\u\\tab\\tx';
+function lzfu(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), comp = dv.getUint32(0, true), raw = dv.getUint32(4, true), magic = dv.getUint32(8, true);
+  if (magic === 0x414c454d) return b.subarray(16, 16 + raw);          // « MELA » : non compressé
+  if (magic !== 0x75465a4c) throw new Error('RTF compressé inconnu'); // « LZFu »
+  const dict = new Uint8Array(4096); for (let i = 0; i < RTF_PRE.length; i++) dict[i] = RTF_PRE.charCodeAt(i);
+  let wp = RTF_PRE.length, p = 16; const end = Math.min(b.length, 4 + comp), out = new Uint8Array(raw + 16); let o = 0;
+  const put = ch => { if (o < out.length) out[o++] = ch; dict[wp] = ch; wp = (wp + 1) & 4095; };
+  while (p < end) {
+    const flags = b[p++];
+    for (let bit = 0; bit < 8 && p < end; bit++) {
+      if (flags & (1 << bit)) {
+        const ref = (b[p] << 8) | b[p + 1]; p += 2;
+        const off = ref >> 4, len = (ref & 15) + 2;
+        if (off === wp) return out.subarray(0, o);
+        for (let k = 0; k < len; k++) put(dict[(off + k) & 4095]);
+      } else put(b[p++]);
+    }
+  }
+  return out.subarray(0, o);
+}
+/* Récupère le HTML d'origine encapsulé dans le RTF d'Outlook (\fromhtml1). Null si le RTF n'en contient pas. */
+function rtfToHtml(rtf) {
+  const tete = new TextDecoder('latin1').decode(rtf.subarray(0, 2000));
+  if (!/\\fromhtml1/.test(tete)) return null;
+  let dec; try { dec = new TextDecoder('windows-' + ((tete.match(/\\ansicpg(\d+)/) || [])[1] || '1252')); } catch { dec = new TextDecoder('windows-1252'); }
+  let out = '', bytes = [];
+  const flush = () => { if (bytes.length) { out += dec.decode(Uint8Array.from(bytes)); bytes = []; } };
+  const alpha = c => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+  const SKIP = ['fonttbl', 'colortbl', 'stylesheet', 'info', 'pict', 'listtable', 'listoverridetable', 'rsidtbl', 'generator', 'mhtmltag', 'object', 'themedata', 'datastore', 'latentstyles'];
+  const stack = []; let st = { rtf: false, skip: false, uc: 1, star: false }, ucSkip = 0, i = 0;
+  const ok = () => !st.skip && !st.rtf;
+  while (i < rtf.length) {
+    const c = rtf[i];
+    if (ucSkip > 0 && c !== 0x7b && c !== 0x7d) { ucSkip--; i += (c === 0x5c && rtf[i + 1] === 0x27) ? 4 : 1; continue; }
+    if (c === 0x7b) { stack.push({ ...st, star: false }); st = { ...st, star: false }; i++; continue; }
+    if (c === 0x7d) { st = stack.pop() || st; ucSkip = 0; i++; continue; }
+    if (c === 0x0d || c === 0x0a) { i++; continue; }
+    if (c !== 0x5c) { if (ok()) bytes.push(c); i++; continue; }
+    const d = rtf[i + 1];
+    if (d === 0x27) { if (ok()) bytes.push(parseInt(String.fromCharCode(rtf[i + 2], rtf[i + 3]), 16)); i += 4; continue; }
+    if (d === 0x7b || d === 0x7d || d === 0x5c) { if (ok()) bytes.push(d); i += 2; continue; }
+    if (d === 0x2a) { st.star = true; i += 2; continue; }
+    if (!alpha(d)) { i += 2; continue; }
+    let j = i + 1, w = ''; while (j < rtf.length && alpha(rtf[j])) w += String.fromCharCode(rtf[j++]);
+    let sgn = 1, ds = ''; if (rtf[j] === 0x2d) { sgn = -1; j++; } while (j < rtf.length && rtf[j] >= 48 && rtf[j] <= 57) ds += String.fromCharCode(rtf[j++]);
+    const num = ds ? sgn * parseInt(ds, 10) : null; if (rtf[j] === 0x20) j++; i = j;
+    if (w === 'htmlrtf') st.rtf = num !== 0;
+    else if (w === 'htmltag') { st.skip = false; st.rtf = false; }
+    else if (SKIP.includes(w) || (st.star && w !== 'htmltag')) st.skip = true;
+    else if (w === 'par' || w === 'line') { if (ok()) { flush(); out += '\n'; } }
+    else if (w === 'tab') { if (ok()) { flush(); out += '\t'; } }
+    else if (w === 'u' && num !== null) { if (ok()) { flush(); out += String.fromCharCode(num < 0 ? num + 65536 : num); } ucSkip = st.uc; }
+    else if (w === 'uc') st.uc = num ?? 1;
+    st.star = false;
+  }
+  flush();
+  return out.trim() || null;
+}
+/* Sépare le nouveau texte d'un mail de l'historique cité (« De : … Envoyé : … », « Le … a écrit : », « > »…) */
+function separerCitation(t) {
+  const L = (t || '').replace(/\r\n?/g, '\n').split('\n');
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i].replace(/ /g, ' ');
+    const entete = /^\s*\*?(De|From|Von)\s*\*?\s*:\s*\S/i.test(l) && L.slice(i + 1, i + 6).some(x => /^\s*\*?(Envoy[ée]|Sent|Date|Gesendet|À|To)\s*\*?\s*:/i.test(x.replace(/ /g, ' ')));
+    if (entete || /^\s*_{8,}\s*$/.test(l) || /^\s*-{2,}\s*(Message d'origine|Original Message|Message transf[ée]r[ée]|Forwarded message|Mail original)/i.test(l)
+      || /^\s*Le .{4,160}(a écrit|wrote)\s*:?\s*$/i.test(l) || /^\s*On .{4,200}wrote\s*:?\s*$/i.test(l) || (/^\s*>/.test(l) && i > 0))
+      return { nouveau: L.slice(0, i).join('\n').trim(), cite: L.slice(i).join('\n').trim() };
+  }
+  return { nouveau: (t || '').trim(), cite: '' };
+}
 function parseMsg(buf) {
   const c = parseCFB(buf);
   const props = (items) => {
@@ -390,14 +480,16 @@ function parseMsg(buf) {
     date = found[0x00390040] || found[0x0E060040] || null;
   }
   let body = P.str('1000');
-  if (!body) { const h = P.str('1013') || (P.bin('1013') ? new TextDecoder('utf-8').decode(P.bin('1013')) : ''); if (h) body = htmlToText(h); }
+  let html = P.str('1013') || (P.bin('1013') ? decodeHtmlBytes(P.bin('1013')) : '');
+  if (!html && P.bin('1009')) { try { html = rtfToHtml(lzfu(P.bin('1009'))) || ''; } catch (e) { console.warn('RTF illisible', e); } }
+  if (!body && html) body = htmlToText(html);
   const attachments = top.filter(x => x.type === 1 && x.name.startsWith('__attach_version1.0_')).map(a => {
     const ap = props(c.children(c.entries.indexOf(a)));
-    return ap.str('3707') || ap.str('3704') || 'pièce jointe';
+    return { name: ap.str('3707') || ap.str('3704') || 'pièce jointe', data: ap.bin('3701'), mime: ap.str('370E'), cid: ap.str('3712') };
   });
   return {
     subject: P.str('0037'), from: P.str('0C1A'), fromEmail: P.str('5D01') || P.str('0C1F'),
-    to: P.str('0E04'), cc: P.str('0E03'), date, body: (body || '').trim(), attachments
+    to: P.str('0E04'), cc: P.str('0E03'), date, body: (body || '').trim(), html, attachments
   };
 }
 function decodeMime(s) {
@@ -431,16 +523,18 @@ function parseEml(text) {
       for (const p of parts) { const [ph, pb] = split(p.replace(/^\r?\n/, '')); const r = walk(ph, pb); if (r && r.plain && !plain) plain = r.plain; if (r && r.html && !html) html = r.html; }
       return { plain, html };
     }
-    if (fn && /attachment|inline/i.test(disp || 'attachment') && !/^text\/(plain|html)/i.test(ct)) { attachments.push(decodeMime(fn)); return null; }
+    const cid = (hdr(h, 'Content-ID').match(/<?([^<>]+)>?/) || [])[1] || '';
+    const octets = () => { if (enc.toLowerCase() !== 'base64') return null; try { return Uint8Array.from(atob(b.replace(/\s+/g, '')), x => x.charCodeAt(0)); } catch { return null; } };
+    if ((fn || cid) && !/^text\/(plain|html)/i.test(ct)) { attachments.push({ name: decodeMime(fn || cid), data: octets(), mime: ct.split(';')[0].trim(), cid }); return null; }
     if (/^text\/plain/i.test(ct)) return { plain: decodeBody(b, enc, cs) };
     if (/^text\/html/i.test(ct)) return { html: decodeBody(b, enc, cs) };
-    if (fn) attachments.push(decodeMime(fn));
+    if (fn) attachments.push({ name: decodeMime(fn), data: octets(), mime: ct.split(';')[0].trim(), cid });
     return null;
   };
   const r = walk(head, rest) || {};
   const d = hdr(head, 'Date'), dd = d ? new Date(d) : null;
   const from = decodeMime(hdr(head, 'From'));
-  return { subject: decodeMime(hdr(head, 'Subject')), from, fromEmail: (from.match(/[\w.+-]+@[\w.-]+/) || [''])[0], to: decodeMime(hdr(head, 'To')), cc: decodeMime(hdr(head, 'Cc')), date: dd && !isNaN(dd) ? dd : null, body: (r.plain || (r.html ? htmlToText(r.html) : '')).trim(), attachments };
+  return { subject: decodeMime(hdr(head, 'Subject')), from, fromEmail: (from.match(/[\w.+-]+@[\w.-]+/) || [''])[0], to: decodeMime(hdr(head, 'To')), cc: decodeMime(hdr(head, 'Cc')), date: dd && !isNaN(dd) ? dd : null, body: (r.plain || (r.html ? htmlToText(r.html) : '')).trim(), html: r.html || '', attachments };
 }
 async function readMail(file) {
   try {
@@ -474,7 +568,7 @@ function ficheBadge(e) {
 }
 
 /* ================= Navigation & rendu ================= */
-let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '' };
+let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '', openMails: new Set() };
 function go(o) {
   Object.assign(R, o); render(); $('main') && ($('main').scrollTop = 0);
   if (R.page === 'settings' && Store.mode === 'api') detectApi().then(i => { if (i) { Store.info = i; if (R.page === 'settings' && !dlg.open) render(); } });
@@ -511,6 +605,7 @@ function render() {
   <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : pageTodo()}</div></main>
   </div>`;
   const q = $('#q');
+  setTimeout(() => R.openMails.forEach(remplirMail));
   q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 
@@ -582,7 +677,8 @@ function evRow(e, showEnt) {
     <div>${showEnt ? `<button class="entchip" data-act="ent" data-id="${e.entId}"><i style="background:${entColor(e.entId)}"></i>${esc(entName(e.entId))}</button> ` : ''}
       <div class="ev-t">${esc(e.titre || T.l)} <span class="muted">· ${T.l}</span></div>
       ${e.texte ? `<div class="ev-x">${esc(e.texte)}</div>` : ''}
-      ${e.fichiers.length || e.relance ? `<div class="chips">${e.fichiers.map((f, i) => `<span class="file" data-act="openFile" data-ev="${e.id}" data-i="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.mail?.subject || f.name)}</span></span>`).join('')}
+      ${e.fichiers.map((f, i) => f.mail || /\.(msg|eml)$/i.test(f.name) ? apercuMail(e, f, i) : '').join('')}
+      ${e.fichiers.some(f => !(f.mail || /\.(msg|eml)$/i.test(f.name))) || e.relance ? `<div class="chips">${e.fichiers.map((f, i) => f.mail || /\.(msg|eml)$/i.test(f.name) ? '' : `<span class="file" data-act="openFile" data-ev="${e.id}" data-i="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.name)}</span></span>`).join('')}
         ${e.relance ? (e.relanceFaite ? `<span class="b grey">Relance faite</span>` : `<span class="b amber">🔁 Relancer le ${fmt(e.relance)}</span>`) : ''}</div>` : ''}
     </div><button class="btn sm ghost hidebtn" data-act="toggleHide" data-id="${e.id}" title="${e.masque ? 'Remettre dans la timeline' : 'Masquer cet élément peu important'}">${e.masque ? '👁 Réafficher' : '🙈 Masquer'}</button></div>`;
 }
@@ -869,6 +965,104 @@ async function eventForm(ev, preset = {}) {
 function pickFiles(cb) { const inp = $('#filePick'); inp.value = ''; inp.onchange = () => cb([...inp.files]); inp.click(); }
 
 /* ---------- Ouverture des fichiers ---------- */
+/* ---------- Lecture des mails ---------- */
+const MailCache = new Map();
+async function chargerMail(meta) {
+  if (MailCache.has(meta.ref)) return MailCache.get(meta.ref);
+  const f = await getFile(meta.ref); if (!f) throw new Error('fichier introuvable');
+  const blob = f instanceof File ? f : new File([f], meta.name);
+  const m = await readMail(blob); if (!m) throw new Error('mail illisible');
+  const r = { m, blob }; MailCache.set(meta.ref, r); return r;
+}
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const nomCourt = s => { const n = (s || '').replace(/"/g, '').replace(/\s*<[^>]*>\s*/g, ' ').trim(); return n || (s || '').replace(/[<>"]/g, ''); };
+const mimeDe = (nom, mime) => mime || ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain' }[(nom.split('.').pop() || '').toLowerCase()] || 'application/octet-stream');
+function ouvrirPJ(a) {
+  if (!a.data) { toast('Pièce jointe non lisible ici : ouvrez le mail dans Outlook.', true); return; }
+  const blob = new Blob([a.data], { type: mimeDe(a.name, a.mime) });
+  if (/^(application\/pdf|image\/|text\/plain)/.test(blob.type)) window.open(URL.createObjectURL(blob), '_blank'); else downloadBlob(blob, a.name);
+}
+/* Prépare le HTML du mail pour une iframe isolée (aucun script, aucune image externe), historique cité masqué. */
+function mailDoc(m) {
+  const doc = new DOMParser().parseFromString(m.html, 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,form,link,meta,base').forEach(x => x.remove());
+  const cids = new Map(m.attachments.filter(a => a.cid && a.data).map(a => [a.cid.replace(/[<>]/g, '').toLowerCase(), a]));
+  doc.querySelectorAll('img').forEach(img => {
+    const src = img.getAttribute('src') || '';
+    if (/^cid:/i.test(src)) { const a = cids.get(src.slice(4).toLowerCase()); if (a) img.src = `data:${mimeDe(a.name, a.mime)};base64,${b64(a.data)}`; else img.remove(); }
+    else if (!/^data:/i.test(src)) img.remove();
+  });
+  let debut = doc.querySelector('#divRplyFwdMsg,#x_divRplyFwdMsg,#appendonsend,.gmail_quote,blockquote[type="cite"],div.OutlookMessageHeader,.moz-cite-prefix,#mail-editor-reference-message-container,.yahoo_quoted');
+  if (!debut) debut = [...doc.querySelectorAll('div,p,hr')].find(el => {
+    const txt = el.textContent.replace(/ /g, ' ').trim();
+    if (el.tagName === 'HR') return /^(De|From)\s*:/i.test((el.nextElementSibling?.textContent || '').replace(/ /g, ' ').trim());
+    return /border-top\s*:\s*solid/i.test(el.getAttribute('style') || '') && /^(De|From)\s*:/i.test(txt);
+  });
+  let cite = false, seulCite = false;
+  if (debut && doc.body.contains(debut)) {
+    const r = doc.createRange(); r.setStartBefore(debut); r.setEndAfter(doc.body.lastChild);
+    const frag = r.extractContents(), wrap = doc.createElement('div'); wrap.id = '__cite'; wrap.appendChild(frag);
+    seulCite = !doc.body.textContent.replace(/ /g, ' ').trim();
+    wrap.style.display = seulCite ? '' : 'none'; doc.body.appendChild(wrap); cite = true;
+  }
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><base target="_blank">
+    <style>html,body{margin:0;padding:6px 4px;font:14px/1.45 'Segoe UI',Arial,sans-serif;color:#1f2430;overflow-wrap:anywhere;background:#fff} img{max-width:100%;height:auto} table{max-width:100%!important} #__cite{border-left:3px solid #d0d4db;padding-left:10px;margin-top:10px;color:#555}</style>
+    ${[...doc.head.querySelectorAll('style')].map(x => x.outerHTML).join('')}</head><body>${doc.body.innerHTML}</body></html>`;
+  return { html, cite, seulCite };
+}
+/* Affiche un mail lu (en-tête, pièces jointes, corps mis en forme, historique repliable) dans le conteneur donné. */
+function afficherMail(box, m, blob, nomFichier) {
+  const pj = m.attachments.filter(a => !(a.cid && m.html && m.html.toLowerCase().includes('cid:' + a.cid.replace(/[<>]/g, '').toLowerCase())));
+  box.innerHTML = `<div class="mail-h">
+      <div><span class="k">De</span> <b>${esc(nomCourt(m.from) || m.fromEmail || '—')}</b>${m.fromEmail ? ` <span class="muted">&lt;${esc(m.fromEmail)}&gt;</span>` : ''}</div>
+      <div><span class="k">À</span> ${esc(m.to || '—')}</div>${m.cc ? `<div><span class="k">Cc</span> ${esc(m.cc)}</div>` : ''}
+      <div><span class="k">Date</span> ${m.date ? m.date.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) : '—'}</div>
+      ${pj.length ? `<div class="mail-pj">📎 ${pj.map((a, i) => `<button type="button" class="file" data-pj="${i}" ${a.data ? '' : 'disabled title="Ouvrir le mail dans Outlook pour cette pièce jointe"'}>${fileIcon(a.name)} <span>${esc(a.name)}</span>${a.data ? ` <span class="muted">${sizeTxt(a.data.length)}</span>` : ''}</button>`).join('')}</div>` : ''}
+    </div><div class="mail-b"></div>
+    <div class="mail-actions"><button type="button" class="link" data-cite style="display:none"></button><span style="flex:1"></span><button type="button" class="btn sm" data-outlook>Ouvrir dans Outlook</button></div>`;
+  box.querySelectorAll('[data-pj]').forEach(b => b.onclick = e => { e.stopPropagation(); ouvrirPJ(pj[+b.dataset.pj]); });
+  box.querySelector('[data-outlook]').onclick = e => { e.stopPropagation(); downloadBlob(blob, nomFichier); };
+  const corps = box.querySelector('.mail-b'), btnCite = box.querySelector('[data-cite]');
+  const libelle = ouvert => btnCite.textContent = ouvert ? '▲ Masquer les messages précédents' : '▼ Afficher les messages précédents';
+  if (m.html) {
+    const d = mailDoc(m), fr = document.createElement('iframe');
+    fr.className = 'mail-frame'; fr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); fr.srcdoc = d.html;
+    const ajuster = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch { fr.style.height = '420px'; } };
+    fr.onload = () => { ajuster(); setTimeout(ajuster, 300); };
+    corps.appendChild(fr);
+    if (d.cite && !d.seulCite) { btnCite.style.display = ''; libelle(false); btnCite.onclick = e => { e.stopPropagation(); const c = fr.contentDocument.getElementById('__cite'); const o = c.style.display === 'none'; c.style.display = o ? '' : 'none'; libelle(o); ajuster(); }; }
+  } else {
+    const t = separerCitation(m.body);
+    corps.innerHTML = `<div class="mail-txt">${esc(t.nouveau || (t.cite ? '' : '(corps du message non lisible ; ouvrez-le dans Outlook)'))}</div>${t.cite ? `<div class="mail-txt mail-cite" style="${t.nouveau ? 'display:none' : ''}">${esc(t.cite)}</div>` : ''}`;
+    if (t.cite && t.nouveau) { btnCite.style.display = ''; libelle(false); btnCite.onclick = e => { e.stopPropagation(); const c = corps.querySelector('.mail-cite'); const o = c.style.display === 'none'; c.style.display = o ? '' : 'none'; libelle(o); }; }
+  }
+}
+/* Ouvre / ferme la lecture d'un mail directement dans la timeline */
+async function remplirMail(key) {
+  const box = document.getElementById('mf-' + key); if (!box || box.dataset.ok) return;
+  const [evId, i] = key.split('_'), e = S.events.find(x => x.id === evId), meta = e?.fichiers[+i]; if (!meta) return;
+  box.dataset.ok = '1'; box.innerHTML = '<div class="muted small">Ouverture du mail…</div>';
+  try { const { m, blob } = await chargerMail(meta); afficherMail(box, m, blob, meta.name); }
+  catch (err) { box.innerHTML = `<div class="small" style="color:var(--red)">Mail illisible (${esc(err.message)}).</div>`; }
+}
+function basculerMail(key) {
+  const wrap = document.querySelector(`[data-mailkey="${key}"]`); if (!wrap) return;
+  const ouvert = R.openMails.has(key);
+  if (ouvert) R.openMails.delete(key); else R.openMails.add(key);
+  wrap.classList.toggle('open', !ouvert);
+  wrap.querySelector('[data-act="readMail"]').textContent = ouvert ? '📖 Lire le mail' : '▲ Réduire';
+  if (!ouvert) remplirMail(key);
+}
+function apercuMail(e, f, i) {
+  const key = e.id + '_' + i, ouvert = R.openMails.has(key), m = f.mail || {};
+  const ap = separerCitation(f.extrait || '').nouveau.split('\n').filter(x => x.trim()).slice(0, 3).join('\n');
+  return `<div class="mailprev ${ouvert ? 'open' : ''}" data-mailkey="${key}" data-act="noop">
+    <div class="mp-h">✉️ <b>${esc(nomCourt(m.from))}</b>${m.to ? ` → ${esc(m.to.split(/[;,]/).map(nomCourt).join(', '))}` : ''}${f.mail?.subject && f.mail.subject !== e.titre ? ` · <span class="muted">${esc(f.mail.subject)}</span>` : ''}</div>
+    ${ap ? `<div class="mp-x">${esc(ap)}</div>` : ''}
+    <div class="mp-f" id="mf-${key}"></div>
+    <button class="link" data-act="readMail" data-key="${key}">${ouvert ? '▲ Réduire' : '📖 Lire le mail'}</button>
+  </div>`;
+}
 async function openStoredFile(meta) {
   let file;
   try { file = await getFile(meta.ref); } catch (e) { toast('Fichier introuvable : ' + meta.name, true); return; }
@@ -877,14 +1071,9 @@ async function openStoredFile(meta) {
   if (/\.(msg|eml)$/i.test(meta.name)) {
     const m = await readMail(blob);
     if (m) {
-      openDlg(`<h3>✉️ ${esc(m.subject || meta.name)}</h3>
-        <div class="kv small" style="margin-bottom:10px"><div class="k">De</div><div>${esc(m.from)}${m.fromEmail && !m.from.includes(m.fromEmail) ? ` &lt;${esc(m.fromEmail)}&gt;` : ''}</div>
-        <div class="k">À</div><div>${esc(m.to)}</div>${m.cc ? `<div class="k">Cc</div><div>${esc(m.cc)}</div>` : ''}
-        <div class="k">Date</div><div>${m.date ? m.date.toLocaleString('fr-FR') : '—'}</div>
-        ${m.attachments.length ? `<div class="k">Pièces jointes</div><div>${m.attachments.map(esc).join(', ')}</div>` : ''}</div>
-        <div class="mailbody">${esc(m.body || '(corps du message non lisible ; ouvrez-le dans Outlook)')}</div>
-        <div class="actions"><span class="grow small muted">${meta.ref.startsWith('dir:') ? '📁 ' + esc(meta.ref.slice(4)) : ''}</span><button type="button" class="btn" id="dl">Ouvrir dans Outlook</button><button type="button" class="btn pri" data-close>Fermer</button></div>`,
-        null, form => form.querySelector('#dl').onclick = () => downloadBlob(blob, meta.name), true);
+      openDlg(`<h3>✉️ ${esc(m.subject || meta.name)}</h3><div id="mailbox" class="mailview"></div>
+        <div class="actions"><span class="grow"></span><button type="button" class="btn pri" data-close>Fermer</button></div>`,
+        null, form => afficherMail(form.querySelector('#mailbox'), m, blob, meta.name), true);
       return;
     }
   }
@@ -1108,6 +1297,8 @@ document.addEventListener('click', async ev => {
     case 'printPrio': printPrio(); break;
     case 'clearQ': R.q = ''; go({ page: 'todo' }); break;
     case 'changeDir': chooseDir(true); break;
+    case 'readMail': basculerMail(el.dataset.key); break;
+    case 'noop': break;
     case 'importActe': if (Imports.length) importForm(Imports[0]); break;
     case 'backupDb': { toast('Préparation de la sauvegarde…'); try { downloadBlob(await (await api('GET', '/api/backup')).blob(), `suivi-entreprises-${today()}.db`); } catch (e) { toast('Sauvegarde impossible : ' + e.message, true); } break; }
     case 'migrate': migrateForm(); break;
