@@ -931,7 +931,7 @@ function tabAmen(e) {
     <td><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span>${a.historique.length ? `<div class="small muted">vérifié le ${fmt(a.historique.at(-1).date)}</div>` : ''}</td>
     <td>${a.prochaine && a.etat !== 'termine' ? `${fmt(a.prochaine)}<br>${dueBadge(a.prochaine)}` : '—'}</td>
     <td>${a.etat !== 'termine' ? `<button class="btn sm pri" data-act="verif" data-id="${a.id}">Vérifié…</button>` : ''}</td></tr>`;
-  return `<div class="card"><h2><span class="grow">Aménagements de poste suivis</span><button class="btn pri" data-act="newAm">＋ Aménagement</button></h2>
+  return `<div class="card"><h2><span class="grow">Aménagements de poste suivis</span>${list.some(a => a.etat !== 'termine') ? `<button class="btn" data-act="mailAmen" title="Préparer un mail à l'employeur pour faire le point sur la mise en place des aménagements">✉️ Demander un point à l'employeur</button>` : ''}<button class="btn pri" data-act="newAm">＋ Aménagement</button></h2>
   <p class="small muted" style="margin-top:0">On vérifie d'abord que l'aménagement est mis en place, puis qu'il tient dans le temps. Quand c'est possible, la vérification se fait auprès du salarié.</p>
   ${act.length ? `<table><thead><tr><th>Salarié</th><th>Aménagement</th><th>Depuis</th><th>État</th><th>Prochaine vérif.</th><th></th></tr></thead><tbody>${act.map(row).join('')}</tbody></table>` : '<div class="empty">Aucun aménagement en cours.</div>'}
   ${done.length ? `<details style="margin-top:10px"><summary class="muted small" style="cursor:pointer">Terminés (${done.length})</summary><table><tbody>${done.map(row).join('')}</tbody></table></details>` : ''}
@@ -1325,7 +1325,7 @@ async function openStoredFile(meta) {
     window.open(URL.createObjectURL(new Blob([blob], { type })), '_blank');
   } else downloadBlob(blob, meta.name);
 }
-function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); (dlg.open ? dlg : document.body).appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
 
 /* ---------- Aménagements ---------- */
 function amForm(a) {
@@ -1393,6 +1393,80 @@ function verifForm(id) {
       form.querySelectorAll('[name=etat]').forEach(r => r.onchange = upd);
       form.date.onchange = upd;
     });
+}
+
+/* ---------- Mail à l'employeur : point sur les aménagements ---------- */
+function mailAmenForm(e) {
+  const t = today(), s = S.settings;
+  const actifs = S.amenagements.filter(a => a.entId === e.id && a.etat !== 'termine').sort((a, b) => ((b.debut || '') + b.id).localeCompare((a.debut || '') + a.id));
+  const aVoir = a => a.etat === 'verifier' || a.etat === 'pas' || a.etat === 'partiel' || (a.prochaine && a.prochaine <= addDays(t, 14));
+  const adresses = [];
+  e.contacts.forEach(c => (c.email || '').split(/[\s,;]+/).filter(Boolean).forEach(m => adresses.push({ m, l: [c.nom, c.fonction].filter(Boolean).join(' · '), rh: /\b(rh|drh|ressources humaines|qhs|hse|qhse|qhsse|personnel|direct)/i.test((c.fonction || '') + ' ' + (c.nom || '') + ' ' + m) })));
+  const parDefaut = adresses.some(a => a.rh) ? adresses.map(a => a.rh) : adresses.map(() => adresses.length <= 2);
+  const intro = s.mailAmenIntro || `Bonjour,
+
+Dans le cadre du suivi de l'état de santé de vos salariés, j'ai préconisé les aménagements de poste ci-dessous. Pourriez-vous m'indiquer, pour chacun, s'il a été mis en place, et le cas échéant les difficultés rencontrées ?
+
+Vous pouvez répondre directement dans le tableau.`;
+  const signature = s.mailAmenSignature || `Je reste à votre disposition pour en discuter.
+
+Bien cordialement,
+
+Le médecin du travail`;
+  openDlg(`<h3>✉️ Point sur les aménagements — ${esc(e.nom)}</h3>
+    <div class="f">À
+      ${adresses.length ? `<div class="chips">${adresses.map((a, i) => `<label class="file" style="cursor:pointer"><input type="checkbox" name="dest" value="${esc(a.m)}" ${parDefaut[i] ? 'checked' : ''}> ${esc(a.m)}${a.l ? ` <span class="muted">(${esc(a.l)})</span>` : ''}</label>`).join('')}</div>` : '<span class="hint">Aucun e-mail dans les contacts de cette entreprise (onglet Fiche).</span>'}
+      <input name="autres" placeholder="Autre(s) adresse(s), séparées par une virgule" style="margin-top:6px"></div>
+    <label class="f">Objet<input name="objet" value="${esc(`Suivi des aménagements de poste — ${e.nom}`)}"></label>
+    <div class="f">Aménagements à inclure <span class="hint">(cochés : à vérifier, partiels / pas en place, ou vérification dans les 15 jours)</span>
+      <div class="adh-wrap" style="max-height:30vh"><table class="adh"><tbody>${actifs.map(a => `<tr><td><input type="checkbox" name="am" value="${a.id}" ${aVoir(a) ? 'checked' : ''}></td>
+        <td><b>${esc(a.salarie)}</b><div class="small muted">${esc(a.poste || '')}</div></td><td>${esc(a.amenagement)}</td><td class="small">${fmt(a.debut)}</td><td><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span></td></tr>`).join('')}</tbody></table></div>
+      <span class="hint">🔒 Seul l'aménagement préconisé est envoyé, jamais le contexte médical. Vérifiez que le nom du salarié est compréhensible par l'employeur (pas seulement des initiales).</span></div>
+    <label class="f">Texte d'introduction<textarea name="intro" style="min-height:110px">${esc(intro)}</textarea></label>
+    <label class="f">Formule de fin et signature<textarea name="signature" style="min-height:80px">${esc(signature)}</textarea></label>
+    <label class="hint" style="display:block;margin:4px 0 0"><input type="checkbox" name="relance" checked> Ajouter à la timeline et me rappeler de relancer dans 15 jours</label>
+    <div class="actions"><button type="button" class="btn" data-copier>📋 Copier le texte</button><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">📨 Ouvrir le brouillon dans Outlook</button></div>`,
+    fd => {
+      const dest = [...fd.getAll('dest'), ...fd.get('autres').split(/[\s,;]+/)].map(x => x.trim()).filter(Boolean);
+      const ams = fd.getAll('am').map(id => actifs.find(a => a.id === id)).filter(Boolean);
+      if (!ams.length) { toast('Cochez au moins un aménagement.', true); return false; }
+      const faux = dest.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)); if (faux.length) { toast('Adresse non valide : ' + faux.join(', '), true); return false; }
+      s.mailAmenIntro = fd.get('intro'); s.mailAmenSignature = fd.get('signature');
+      const m = composerMailAmen(ams, fd.get('intro'), fd.get('signature'));
+      downloadBlob(new Blob([emlBrouillon(dest, fd.get('objet'), m.texte, m.html)], { type: 'message/rfc822' }), `${safeName('Point aménagements - ' + e.nom)}.eml`);
+      if (fd.has('relance')) addEvent({ entId: e.id, type: 'mail_env', titre: fd.get('objet'), texte: `Demande de point envoyée${dest.length ? ' à ' + dest.join(', ') : ''} : ${ams.length} aménagement${ams.length > 1 ? 's' : ''} (${ams.map(a => a.salarie).join(', ')})`, relance: addDays(t, 15) });
+      save();
+      toast('📨 Brouillon téléchargé : ouvrez-le (en bas de la fenêtre ou dans Téléchargements), il s\'ouvre dans Outlook, prêt à relire et envoyer.');
+    },
+    form => {
+      form.querySelector('[data-copier]').onclick = async () => {
+        const ams = [...form.querySelectorAll('[name=am]:checked')].map(x => actifs.find(a => a.id === x.value));
+        const m = composerMailAmen(ams, form.intro.value, form.signature.value);
+        try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([m.html], { type: 'text/html' }), 'text/plain': new Blob([m.texte], { type: 'text/plain' }) })]); }
+        catch { await navigator.clipboard.writeText(m.texte); }
+        toast('📋 Texte copié (avec le tableau) : collez-le dans un nouveau mail.');
+      };
+    }, true);
+}
+function composerMailAmen(ams, intro, signature) {
+  const para = t => esc(t).split(/\n{2,}/).map(x => `<p style="margin:0 0 10px">${x.replace(/\n/g, '<br>')}</p>`).join('');
+  const td = 'border:1px solid #999;padding:6px 8px;vertical-align:top;font-family:Calibri,Arial,sans-serif;font-size:11pt';
+  const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${para(intro)}
+<table style="border-collapse:collapse;margin:6px 0 14px"><tr style="background:#eef0f4"><th style="${td}">Salarié</th><th style="${td}">Poste</th><th style="${td}">Aménagement préconisé</th><th style="${td}">Préconisé le</th><th style="${td}">Mis en place ?<br><span style="font-weight:normal">(oui / partiellement / non)</span></th><th style="${td}">Commentaire</th></tr>
+${ams.map(a => `<tr><td style="${td}">${esc(a.salarie)}</td><td style="${td}">${esc(a.poste || '')}</td><td style="${td}">${esc(a.amenagement).replace(/\n/g, '<br>')}${a.finTemp ? `<br><i>temporaire, jusqu'au ${fmt(a.finTemp)}</i>` : ''}</td><td style="${td}">${fmt(a.debut)}</td><td style="${td}">&nbsp;</td><td style="${td}">&nbsp;</td></tr>`).join('\n')}
+</table>${para(signature)}</div>`;
+  const texte = `${intro}\n\n${ams.map((a, i) => `${i + 1}. ${a.salarie}${a.poste ? ' — ' + a.poste : ''}\n   Aménagement préconisé le ${fmt(a.debut)} : ${a.amenagement}${a.finTemp ? ` (temporaire, jusqu'au ${fmt(a.finTemp)})` : ''}\n   → Mis en place (oui / partiellement / non) :\n   → Commentaire :`).join('\n\n')}\n\n${signature}`;
+  return { html, texte };
+}
+/* Brouillon de mail .eml (X-Unsent : Outlook l'ouvre comme un nouveau message à envoyer) */
+function emlBrouillon(dest, objet, texte, html) {
+  const b64u = t => { const u = new TextEncoder().encode(t); return b64(u).replace(/.{1,76}/g, '$&\r\n'); };
+  const enc = t => '=?UTF-8?B?' + b64(new TextEncoder().encode(t)) + '?=';
+  const bd = 'suivi' + uid();
+  return [dest.length ? 'To: ' + dest.join(', ') : 'To: ', 'Subject: ' + enc(objet), 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
+    '--' + bd, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64u(texte),
+    '--' + bd, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64u(`<html><head><meta charset="utf-8"></head><body>${html}</body></html>`),
+    '--' + bd + '--', ''].join('\r\n');
 }
 
 /* ---------- Ordonnance de prévention ---------- */
@@ -1535,6 +1609,7 @@ document.addEventListener('click', async ev => {
     case 'relDone': { const e = S.events.find(x => x.id === id); e.relanceFaite = true; save(); render(); toast('Relance marquée comme faite'); break; }
     case 'relPlus': { const e = S.events.find(x => x.id === id); e.relance = addDays(today(), 7); save(); render(); break; }
     case 'newAm': amForm(); break;
+    case 'mailAmen': mailAmenForm(ent(R.ent)); break;
     case 'editAm': amForm(S.amenagements.find(x => x.id === id)); break;
     case 'openPrio': go({ page: 'ent', ent: id, tab: 'prio' }); break;
     case 'openAm': { const am = S.amenagements.find(x => x.id === id); go({ page: 'ent', ent: am.entId, tab: 'amen' }); break; }
