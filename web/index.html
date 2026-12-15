@@ -167,14 +167,14 @@ const TYPES = {
   amen:     { i: '🛠️', l: 'Aménagement' },
   verif:    { i: '✅', l: 'Vérification aménagement' },
   prio:     { i: '🎯', l: 'Ordonnance de prévention' },
-  action:   { i: '🏗️', l: "Action de l'entreprise" },
+  action:   { i: '🏗️', l: "Mesure prise par l'entreprise" },
   visite_med: { i: '🩺', l: 'Visite médicale' }
 };
 const ARRIVEES = 'Arrivées';
 const MANUAL = ['mail_env', 'mail_rec', 'visite', 'appel', 'reunion', 'note', 'doc'];
 const FILTERS = [
-  ['all', 'Tout', null], ['mail', 'Mails', ['mail_env', 'mail_rec']], ['visite', 'Visites', ['visite']], ['appel', 'Appels', ['appel']],
-  ['reunion', 'CHST / réunions', ['reunion']], ['note', 'Notes & documents', ['note', 'doc']], ['action', 'Actions entreprise', ['action']], ['med', 'Visites médicales', ['visite_med']], ['amen', 'Aménagements & ordonnance', ['amen', 'verif', 'prio']]
+  ['all', 'Tout', null], ['amt', '🏭 Actions en entreprise (visites, CHST)', ['visite', 'reunion']], ['mail', 'Mails', ['mail_env', 'mail_rec']], ['appel', 'Appels', ['appel']],
+  ['note', '📎 Notes & documents', ['note', 'doc']], ['action', "🏗️ Mesures de l'entreprise", ['action']], ['med', 'Visites médicales', ['visite_med']], ['amen', 'Aménagements & ordonnance', ['amen', 'verif', 'prio']]
 ];
 const ETATS = {
   verifier: { l: 'À vérifier', c: 'blue' },
@@ -531,7 +531,7 @@ function todoRow(x, showEnt = true) {
     acts = `<button class="btn sm ok" data-act="relDone" data-id="${e.id}">✓ Fait</button><button class="btn sm" data-act="relPlus" data-id="${e.id}">+7 j</button>`;
   } else if (x.k === 'act') {
     const a = x.o; ico = '🏗️';
-    what = `<b>Toujours en place ?</b> — ${esc(a.action)}${a.perimetre ? ' · ' + esc(a.perimetre) : ''}<div class="small muted">Action de l'entreprise, en place depuis le ${fmt(a.date)}</div>`;
+    what = `<b>Toujours en place ?</b> — ${esc(a.action)}${a.perimetre ? ' · ' + esc(a.perimetre) : ''}<div class="small muted">Mesure prise par l'entreprise, en place depuis le ${fmt(a.date)}</div>`;
     acts = `<button class="btn sm pri" data-act="actCheck" data-id="${a.id}">Vérifié…</button>`;
   } else {
     const p = x.o; ico = '🎯';
@@ -588,10 +588,10 @@ function evRow(e, showEnt) {
 function tabTimeline(e) {
   const f = FILTERS.find(x => x[0] === R.filter) || FILTERS[0];
   const nMasq = S.events.filter(x => x.entId === e.id && x.masque).length;
-  const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
+  const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type) || (f[0] === 'note' && x.fichiers.length)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
   let html = '', month = '';
   evs.forEach(x => { const m = monthLabel(x.date); if (m !== month) { month = m; html += `<div class="month">${m}</div>`; } html += evRow(x); });
-  return `<div class="quick">${MANUAL.filter(k => k !== 'mail_rec').map(k => `<button class="btn" data-act="newEv" data-type="${k}">${TYPES[k].i} ${k === 'mail_env' ? 'Mail' : TYPES[k].l}</button>`).join('')}<button class="btn" data-act="newAction">🏗️ Action entreprise</button></div>
+  return `<div class="quick">${MANUAL.filter(k => k !== 'mail_rec').map(k => `<button class="btn" data-act="newEv" data-type="${k}">${TYPES[k].i} ${k === 'mail_env' ? 'Mail' : TYPES[k].l}</button>`).join('')}<button class="btn" data-act="newAction" title="Ce que l'entreprise a mis en place : EPI fournis, matériel acheté, organisation changée, formation faite…">🏗️ Mesure de l'entreprise</button></div>
   <div class="dropzone" data-act="pickFiles">📥 <b>Glissez ici un mail (.msg) ou un PDF</b>, ou cliquez pour choisir un fichier.<br><span class="small">Depuis Outlook : faites glisser le mail sur le bureau (ou Fichier › Enregistrer sous), puis déposez-le ici. L'objet et la date se remplissent tout seuls.</span></div>
   <div class="filters">${FILTERS.map(x => `<button class="chip ${R.filter === x[0] ? 'on' : ''}" data-act="filter" data-f="${x[0]}">${x[1]}</button>`).join('')}
     ${nMasq ? `<span style="flex:1"></span><button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
@@ -631,7 +631,7 @@ function tabPrio(e) {
     <td>${p.echeance ? fmt(p.echeance) + (p.etat === 'en_cours' ? '<br>' + dueBadge(p.echeance) : '') : '—'}</td><td><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></td>
     <td>${p.etat === 'en_cours' ? `<button class="btn sm ok" data-act="prioDone" data-id="${p.id}">✓ Réalisée</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Aucune priorité définie.</div>'}
   </div>
-  <div class="card"><h2><span class="grow">🏗️ Actions réalisées par l'entreprise</span><button class="btn pri" data-act="newAction">＋ Action</button></h2>
+  <div class="card"><h2><span class="grow">🏗️ Mesures prises par l'entreprise</span><button class="btn pri" data-act="newAction">＋ Mesure</button></h2>
   <p class="small muted" style="margin-top:0">Ce que l'entreprise a réellement mis en place, et depuis quand : EPI fournis, matériel acheté, organisation changée, formation faite… Vous pouvez programmer une vérification pour savoir si c'est toujours en place.</p>
   ${acts.length ? `<table><thead><tr><th>Depuis le</th><th>Action</th><th>Source</th><th>Toujours en place ?</th><th></th></tr></thead><tbody>
   ${acts.map(a => { const p = a.prioId && S.priorites.find(x => x.id === a.prioId); return `<tr class="click" data-act="editAction" data-id="${a.id}">
@@ -990,7 +990,7 @@ function actionForm(a, preset = {}) {
   const isNew = !a, e = ent(a?.entId || preset.entId || R.ent);
   a = a || { date: today(), etat: 'en_place', historique: [], source: SOURCES_ACT[0] };
   const prios = S.priorites.filter(p => p.entId === e.id && (p.etat === 'en_cours' || p.id === a.prioId));
-  openDlg(`<h3>${isNew ? 'Action réalisée par l\'entreprise' : 'Action de l\'entreprise'} — ${esc(e.nom)}</h3>
+  openDlg(`<h3>${isNew ? 'Mesure prise par l\'entreprise' : 'Mesure de l\'entreprise'} — ${esc(e.nom)}</h3>
     <label class="f">Qu'est-ce qui a été fait ?<input name="action" required value="${esc(a.action)}" placeholder="Ex. : fourniture des EPI (gants, lunettes)"></label>
     <div class="row2"><label class="f">Pour qui / où<input name="perimetre" value="${esc(a.perimetre)}" placeholder="Ex. : tout le chantier ferraillage"></label>
     <label class="f">En place depuis le<input type="date" name="date" required value="${esc(a.date)}"></label></div>
@@ -1316,7 +1316,7 @@ function splash(html) { $('#root').innerHTML = `<div class="splash">${html}</div
 function showWelcome() {
   const fs = 'showDirectoryPicker' in window;
   splash(`<h1>📒 Suivi entreprises</h1>
-    <p class="muted">Une page par entreprise, avec sa timeline (mails, visites, CHST…), ses aménagements à revérifier, son ordonnance de prévention, les actions réalisées par l'entreprise et sa fiche contacts.</p>
+    <p class="muted">Une page par entreprise, avec sa timeline (mails, visites, CHST…), ses aménagements à revérifier, son ordonnance de prévention, les mesures prises par l'entreprise et sa fiche contacts.</p>
     <p><b>1. Vos entreprises</b> <span class="muted small">(une par ligne, modifiable plus tard)</span></p>
     <textarea id="ents">${DEFAULT_ENTS}</textarea>
     <p style="margin-top:18px"><b>2. Où ranger les données ?</b></p>
