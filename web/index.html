@@ -1834,11 +1834,11 @@ function grouperAdherents(adh, regles) {
 }
 function importAdhForm(adh, nomFichier) {
   if (!adh.length) { toast('Aucune entreprise trouvée dans ce fichier.', true); return; }
-  let regles = S.settings.reglesRegroupement || ['VINI VINI'], groupes = grouperAdherents(adh, regles), filtre = 'toutes';
+  let regles = S.settings.reglesRegroupement || [], groupes = grouperAdherents(adh, regles), filtre = 'toutes';
   const ents = S.entreprises.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   openDlg(`<h3>📥 Import des adhérents — ${esc(nomFichier)}</h3>
     <div class="acte-info" id="adhResume"></div>
-    <label class="f">Regrouper en une seule entreprise les lignes dont le nom commence par <span class="hint">(une règle par ligne ; les lignes au même nom sont toujours regroupées)</span>
+    <label class="f">Regrouper en une seule entreprise les lignes dont le nom commence par <span class="hint">(une règle par ligne, par ex. le nom d’un groupe aux nombreuses entités ; les lignes au même nom sont toujours regroupées ; vos règles sont mémorisées)</span>
       <textarea name="regles" style="min-height:44px">${esc(regles.join('\n'))}</textarea></label>
     <div class="filters" id="adhFiltres"></div>
     <div class="adh-wrap"><table class="adh"><thead><tr><th><input type="checkbox" id="adhTout" checked></th><th>Nom dans le logiciel</th><th>Lignes Excel</th><th>Lieu</th><th>Effectif</th><th>Correspond à</th></tr></thead><tbody id="adhCorps"></tbody></table></div>
