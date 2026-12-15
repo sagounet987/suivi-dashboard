@@ -969,8 +969,8 @@ function tabPrio(e) {
 function tabFiche(e) {
   return `<div class="cols">
   <div class="card"><h2><span class="grow">Contacts</span><button class="btn sm" data-act="newContact">＋ Contact</button></h2>
-    ${e.contacts.map(c => `<div class="contact"><div class="grow"><b>${esc(c.nom)}</b>${c.fonction ? ` <span class="muted">· ${esc(c.fonction)}</span>` : ''}
-      <div class="small">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}${c.email && c.tel ? ' · ' : ''}${c.tel ? `<a href="tel:${esc(c.tel.replace(/\s/g, ''))}">${esc(c.tel)}</a>` : ''}</div></div>
+    ${e.contacts.map(c => `<div class="contact"><div class="grow"><b>${esc(c.nom || c.fonction || 'Contact')}</b>${c.nom && c.fonction ? ` <span class="muted">· ${esc(c.fonction)}</span>` : ''}
+      <div class="small">${[...(c.email || '').split(/[\s,;]+/).filter(Boolean).map(m => `<a href="mailto:${esc(m)}">${esc(m)}</a>`), ...(c.tel || '').split(/\s*[\/,;]\s*/).filter(Boolean).map(t => `<a href="tel:${esc(t.replace(/\s/g, ''))}">${esc(t)}</a>`)].join(' · ')}</div></div>
       <button class="btn sm ghost" data-act="editContact" data-id="${c.id}">Modifier</button></div>`).join('') || '<div class="empty">Aucun contact.</div>'}
   </div>
   <div class="card"><h2><span class="grow">Informations</span><button class="btn sm" data-act="editEnt">Modifier</button></h2>
@@ -1103,10 +1103,18 @@ function entForm(e) {
 function contactForm(c) {
   const e = ent(R.ent), isNew = !c; c = c || {};
   openDlg(`<h3>${isNew ? 'Nouveau contact' : 'Modifier le contact'}</h3>
-    <div class="row2"><label class="f">Nom<input name="nom" required value="${esc(c.nom)}"></label><label class="f">Fonction<input name="fonction" value="${esc(c.fonction)}" placeholder="Responsable QHSSE, RH, gérant…"></label></div>
-    <div class="row2"><label class="f">Courriel<input type="email" name="email" value="${esc(c.email)}"></label><label class="f">Téléphone<input name="tel" value="${esc(c.tel)}"></label></div>
+    <div class="row2"><label class="f">Nom ou service<input name="nom" value="${esc(c.nom)}" placeholder="Ex. : C. Martin, ou « Service RH »"></label><label class="f">Fonction<input name="fonction" value="${esc(c.fonction)}" placeholder="Responsable QHSSE, RH, gérant…"></label></div>
+    <label class="f">Courriel(s) <span class="hint">(plusieurs possibles, séparés par une virgule ou un espace)</span><input name="email" value="${esc(c.email)}" placeholder="rh@entreprise.pf, info@entreprise.pf"></label>
+    <label class="f">Téléphone(s) <span class="hint">(plusieurs possibles, séparés par « / » ou une virgule)</span><input name="tel" value="${esc(c.tel)}"></label>
     ${actionsHtml(!isNew)}`,
-    fd => { const o = Object.fromEntries(fd); if (isNew) e.contacts.push({ id: uid(), ...o }); else Object.assign(e.contacts.find(x => x.id === c.id), o); save(); },
+    fd => {
+      const o = Object.fromEntries(fd);
+      const mails = o.email.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean), faux = mails.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+      if (faux.length) { toast('Adresse e-mail non valide : ' + faux.join(', '), true); return false; }
+      o.email = mails.join(', ');
+      o.tel = o.tel.split(/\s*[\/,;]\s*/).map(x => x.trim()).filter(Boolean).join(' / ');
+      if (!o.nom.trim() && !o.fonction.trim() && !o.email && !o.tel) { toast('Indiquez au moins un nom, une fonction, un e-mail ou un téléphone.', true); return false; }
+      if (isNew) e.contacts.push({ id: uid(), ...o }); else Object.assign(e.contacts.find(x => x.id === c.id), o); save(); },
     form => bindDel(form, () => { e.contacts = e.contacts.filter(x => x.id !== c.id); save(); }));
 }
 
