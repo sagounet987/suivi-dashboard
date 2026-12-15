@@ -1245,7 +1245,8 @@ function importForm(item) {
         <div class="nb-lignes">${lignes.map((x, i) => `<div class="nb-l" data-l="${i}">${esc(x) || '&nbsp;'}</div>`).join('')}</div>
         ${d.situation ? `<div class="hint" style="margin-top:6px">Situation de travail (pour info, non importée) : ${esc(d.situation)}</div>` : ''}</details>` : ''}
       <div class="row2"><label class="f">Temporaire ? Fin prévue le<input type="date" name="finTemp"></label>
-      <label class="f">Prochaine vérification<input type="date" name="prochaine" value="${addMonths(date, s.delaiPremier)}"></label></div>
+      <div class="f">Prochaine vérification<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" name="prochaine" value="${addMonths(date, s.delaiPremier)}" style="width:auto">
+        ${[1, 3, 6].map(n => `<button type="button" class="chip ${n === s.delaiPremier ? 'on' : ''}" data-mois="${n}">${n} mois</button>`).join('')}</div></div></div>
     </div>
     <div data-bloc="visite" style="display:none">
       <label class="f">Note <span class="hint">(apparaît dans la timeline : pas de donnée médicale)</span><textarea name="note" placeholder="Ex. : vu en visite de reprise, à revoir avec l'employeur pour le poste"></textarea></label>
@@ -1281,6 +1282,9 @@ function importForm(item) {
     form => {
       const sync = () => { const v = form.querySelector('[name=choix]:checked').value; form.querySelectorAll('[data-bloc]').forEach(b => b.style.display = b.dataset.bloc === v ? '' : 'none'); };
       form.querySelectorAll('[name=choix]').forEach(r => r.onchange = sync);
+      const chips = form.querySelectorAll('[data-mois]');
+      chips.forEach(b => b.onclick = () => { form.prochaine.value = addMonths(date, +b.dataset.mois); chips.forEach(c => c.classList.toggle('on', c === b)); });
+      form.prochaine.oninput = () => chips.forEach(c => c.classList.toggle('on', form.prochaine.value === addMonths(date, +c.dataset.mois)));
       const marque = () => {
         form.querySelectorAll('.nb-l').forEach(x => { const i = +x.dataset.l; x.className = 'nb-l ' + (coupe < 0 ? 'ctx' : i < coupe ? 'ctx' : i === coupe ? 'cut' : 'am'); });
         form.querySelector('[data-hintcoupe]').textContent = coupe < 0
