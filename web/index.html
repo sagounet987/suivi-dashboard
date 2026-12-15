@@ -171,6 +171,7 @@ const TYPES = {
   visite_med: { i: '🩺', l: 'Visite médicale' }
 };
 const ARRIVEES = 'Arrivées';
+const AMEN_TL = ['amen', 'verif'];   // éléments d'aménagement : masqués de la timeline « Tout »
 const MANUAL = ['mail_env', 'mail_rec', 'visite', 'appel', 'reunion', 'note', 'doc'];
 const FILTERS = [
   ['all', 'Tout', null], ['amt', '🏭 Actions en entreprise (visites, CHST)', ['visite', 'reunion']], ['mail', 'Mails', ['mail_env', 'mail_rec']], ['appel', 'Appels', ['appel']],
@@ -548,7 +549,7 @@ function pageTodo() {
   const t = today(), all = dues();
   const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7)), later = all.filter(x => x.date > addDays(t, 7) && x.date <= addDays(t, 45));
   const nMasq = S.events.filter(x => x.masque).length;
-  const recent = S.events.filter(x => R.showHidden || !x.masque).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1).slice(0, 12);
+  const recent = S.events.filter(x => !AMEN_TL.includes(x.type) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1).slice(0, 12);
   if (!S.entreprises.length) return `<div class="card"><h2>Bienvenue 👋</h2><p>Commencez par créer une entreprise dans la colonne de gauche.</p><button class="btn pri" data-act="newEnt">＋ Nouvelle entreprise</button></div>`;
   return `<div class="head"><div class="grow"><h1>À faire</h1><div class="sub">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div></div>
   <div class="sec">🔴 En retard / aujourd'hui <span class="muted small">${late.length}</span></div>
@@ -588,13 +589,16 @@ function evRow(e, showEnt) {
 function tabTimeline(e) {
   const f = FILTERS.find(x => x[0] === R.filter) || FILTERS[0];
   const nMasq = S.events.filter(x => x.entId === e.id && x.masque).length;
-  const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type) || (f[0] === 'note' && x.fichiers.length)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
+  // « Tout » n'affiche pas les aménagements (trop nombreux) : filtre « Aménagements & ordonnance » ou onglet Aménagements
+  const nAm = f[0] === 'all' ? S.events.filter(x => x.entId === e.id && AMEN_TL.includes(x.type) && (R.showHidden || !x.masque)).length : 0;
+  const evs = S.events.filter(x => x.entId === e.id && (!f[2] || f[2].includes(x.type) || (f[0] === 'note' && x.fichiers.length)) && !(f[0] === 'all' && AMEN_TL.includes(x.type)) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1);
   let html = '', month = '';
   evs.forEach(x => { const m = monthLabel(x.date); if (m !== month) { month = m; html += `<div class="month">${m}</div>`; } html += evRow(x); });
   return `<div class="quick">${MANUAL.filter(k => k !== 'mail_rec').map(k => `<button class="btn" data-act="newEv" data-type="${k}">${TYPES[k].i} ${k === 'mail_env' ? 'Mail' : TYPES[k].l}</button>`).join('')}<button class="btn" data-act="newAction" title="Ce que l'entreprise a mis en place : EPI fournis, matériel acheté, organisation changée, formation faite…">🏗️ Mesure de l'entreprise</button></div>
   <div class="dropzone" data-act="pickFiles">📥 <b>Glissez ici un mail (.msg) ou un PDF</b>, ou cliquez pour choisir un fichier.<br><span class="small">Depuis Outlook : faites glisser le mail sur le bureau (ou Fichier › Enregistrer sous), puis déposez-le ici. L'objet et la date se remplissent tout seuls.</span></div>
   <div class="filters">${FILTERS.map(x => `<button class="chip ${R.filter === x[0] ? 'on' : ''}" data-act="filter" data-f="${x[0]}">${x[1]}</button>`).join('')}
     ${nMasq ? `<span style="flex:1"></span><button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
+  ${nAm ? `<div class="small muted" style="margin:-4px 0 10px">🛠️ ${nAm} élément${nAm > 1 ? 's' : ''} d'aménagement non affiché${nAm > 1 ? 's' : ''} ici : <button class="link" data-act="filter" data-f="amen">voir avec « Aménagements & ordonnance »</button></div>` : ''}
   ${html || '<div class="empty">Rien pour l\'instant. Ajoutez un mail, une visite, une note…</div>'}`;
 }
 function tabAmen(e) {
