@@ -296,6 +296,9 @@ table.bord td{vertical-align:top}
 <dialog id="dlg"></dialog>
 <input type="file" id="filePick" multiple hidden>
 
+<!-- Consultation, salariés, fiches de poste : version application seulement -->
+<script src="metiers.js"></script>
+<script src="consult.js"></script>
 <script>
 "use strict";
 /* ================= Constantes ================= */
@@ -387,11 +390,13 @@ async function dirRead(path) { const d = await dirOf(path.slice(0, -1), false); 
 async function dirExists(path) { try { await dirRead(path); return true; } catch { return false; } }
 
 let S = null;
-function blank() { return { version: 2, entreprises: [], events: [], amenagements: [], priorites: [], actions: [], projets: [], taches: [], settings: { delaiEnPlace: 6, delaiRelance: 1, delaiPremier: 1, monEmail: '', ficheMaxAns: 4 } }; }
+const avecDossiers = () => typeof Consult !== 'undefined' && Consult.actif();   // consultation et dossiers des salariés (version application)
+function blank() { return { version: 2, entreprises: [], events: [], amenagements: [], priorites: [], actions: [], projets: [], taches: [], postes: [], settings: { delaiEnPlace: 6, delaiRelance: 1, delaiPremier: 1, monEmail: '', ficheMaxAns: 4 } }; }
 function normalize(s) {
   const b = blank();
   s = { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}) } };
-  ['entreprises', 'events', 'amenagements', 'priorites', 'actions', 'projets', 'taches'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  ['entreprises', 'events', 'amenagements', 'priorites', 'actions', 'projets', 'taches', 'postes'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  s.postes.forEach(x => { if (!Array.isArray(x.cles)) x.cles = []; });
   s.taches.forEach(t => { ['liens', 'fichiers', 'etapes'].forEach(k => { if (!Array.isArray(t[k])) t[k] = []; }); t.titre = t.titre || ''; t.notes = t.notes || ''; });
   s.entreprises.forEach(e => { e.contacts = e.contacts || []; });
   s.events.forEach(e => { e.fichiers = e.fichiers || []; });
@@ -1010,6 +1015,7 @@ function render1() {
     <div class="side-top">
       <div class="side-title">📒 Suivi entreprises</div>
       <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo" data-dropt="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      ${avecDossiers() ? Consult.barre() : ''}
       <button class="side-item ${R.page === 'inbox' ? 'on' : ''}" data-act="go" data-page="inbox" data-dropt="inbox">📥 <span class="nm">Boîte de réception</span>${nInbox ? `<span class="cnt g">${nInbox}</span>` : ''}</button>
       <button class="side-item ${R.page === 'avenir' ? 'on' : ''}" data-act="go" data-page="avenir">📅 <span class="nm">À venir</span></button>
       <button class="side-item ${R.page === 'bord' ? 'on' : ''}" data-act="go" data-page="bord">📊 <span class="nm">Tableau de bord</span></button>
@@ -1045,7 +1051,7 @@ function render1() {
       <div class="small muted">${Store.mode === 'api' ? '🗄️ Base locale (ce PC)' : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
     </div>
   </aside>
-  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord()
+  <main><div class="wrap">${avecDossiers() && Consult.pages[R.page] ? Consult.pages[R.page]() : R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord()
     : R.page === 'projet' && projet(R.projet) ? pageProjet() : R.page === 'inbox' ? pageInbox() : R.page === 'avenir' ? pageAvenir() : R.page === 'suivi' ? pageSuivi() : R.page === 'journal' ? pageJournal() : pageTodo()}</div></main>
   </div>`;
   const bl = document.querySelector('[data-bordlieu]'); if (bl) bl.onchange = () => { R.bordLieu = bl.value; render(); };
@@ -1168,8 +1174,8 @@ function pageEnt() {
     <div class="grow"><h1>${esc(e.nom)}</h1><div class="sub">${[esc([e.activite, e.lieu].filter(Boolean).join(' · ')), lastVisit ? `dernière visite le ${fmt(lastVisit.date)}` : '', nLate ? `<span class="b red">${nLate} en retard</span>` : ''].filter(Boolean).join(' · ')}</div></div>
     <button class="btn sm ${e.epingle ? '' : 'ghost'}" data-act="pin" data-id="${e.id}" title="${e.epingle ? 'Retirer des entreprises épinglées' : 'Garder cette entreprise en haut de la colonne de gauche'}">📌 ${e.epingle ? 'Épinglée' : 'Épingler'}</button>
     <button class="btn sm ghost" data-act="editEnt" title="Modifier le nom, la couleur, les informations… ou supprimer l'entreprise">✏️ Modifier / supprimer</button></div>
-  <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('bord', '📊 Tableau de bord', nLate)}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${tab('fiche', '📇 Fiche')}</div>
-  ${R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : R.tab === 'bord' ? tabBord(e) : tabTimeline(e)}`;
+  <div class="tabs">${tab('timeline', '🕘 Timeline')}${tab('bord', '📊 Tableau de bord', nLate)}${tab('amen', '🛠️ Aménagements', amAct)}${tab('prio', '🎯 Prévention', prAct)}${avecDossiers() ? tab('sal', '👤 Salariés', Consult.nbSalaries(e.id)) : ''}${tab('fiche', '📇 Fiche')}</div>
+  ${R.tab === 'sal' && avecDossiers() ? Consult.ongletEnt(e) : R.tab === 'amen' ? tabAmen(e) : R.tab === 'prio' ? tabPrio(e) : R.tab === 'fiche' ? tabFiche(e) : R.tab === 'bord' ? tabBord(e) : tabTimeline(e)}`;
 }
 /* ---------- Timeline : une ligne par élément, détail au clic ---------- */
 function evLine(e, showEnt) {
@@ -1410,6 +1416,7 @@ function pageSearch() {
   return `<div class="head"><div class="grow"><h1>Recherche « ${esc(R.q)} »</h1></div><button class="btn" data-act="clearQ">Effacer</button></div>
   ${prjs.length ? `<div class="sec">Projets</div>${prjs.map(x => `<button class="btn" style="margin:0 6px 6px 0" data-act="projet" data-id="${x.id}">${esc(x.emoji || '📁')} ${esc(x.nom)}</button>`).join('')}` : ''}
   ${tas.length ? `<div class="sec">Tâches <span class="muted small">${tas.length}</span></div>${tas.map(x => tacheRow(x)).join('')}` : ''}
+  ${avecDossiers() ? Consult.recherche(R.q.trim()) : ''}
   ${ents.length ? `<div class="sec">Entreprises</div>${ents.map(e => `<button class="btn" style="margin:0 6px 6px 0" data-act="ent" data-id="${e.id}">${esc(e.nom)}</button>`).join('')}` : ''}
   ${ams.length ? `<div class="sec">Aménagements</div>${ams.map(a => `<div class="todo" style="cursor:pointer" data-act="openAm" data-id="${a.id}"><button class="entchip" data-act="ent" data-id="${a.entId}"><i style="background:${entColor(a.entId)}"></i>${esc(entName(a.entId))}</button><div class="what"><b>${esc(a.salarie)}</b> · ${esc(a.amenagement)}</div><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span></div>`).join('')}` : ''}
   ${prs.length || acts.length ? `<div class="sec">Prévention</div>${prs.map(p => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${p.entId}"><button class="entchip" data-act="ent" data-id="${p.entId}"><i style="background:${entColor(p.entId)}"></i>${esc(entName(p.entId))}</button><div class="what">🎯 <b>${esc(p.intitule)}</b></div><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></div>`).join('')}
@@ -1445,6 +1452,7 @@ function pageSettings() {
     ${Store.dem?.possible ? `<label style="display:block;margin:10px 0"><input type="checkbox" data-act="demarrage" ${Store.dem.actif ? 'checked' : ''}> <b>Lancer Suivi entreprises à l'ouverture de Windows</b> <span class="muted small">(en arrière-plan : les imports de visites et le raccourci fonctionnent tout de suite)</span></label>` : ''}
     <button class="btn" data-act="quitter">⏻ Arrêter le logiciel</button>
   </div>` : ''}
+  ${avecDossiers() ? Consult.reglages() : ''}
   <div class="card"><h2>Délais de vérification des aménagements</h2>
     <form id="setForm"><div class="row2">
       <label class="f">Premier point après préconisation (mois)<input type="number" min="0" name="delaiPremier" value="${s.delaiPremier}"><span class="hint">Vérifier la mise en place</span></label>
@@ -2264,7 +2272,8 @@ async function checkArrivees() {
   checking = true;
   try {
     if (Store.mode === 'api') {
-      const found = await (await api('GET', '/api/arrivees')).json();
+      let found = await (await api('GET', '/api/arrivees')).json();
+      if (S && found.length && avecDossiers()) found = await Consult.actes(found);   // début de visite : ouvre la consultation
       const before = Imports.length, changed = found.map(x => x.name).join() !== Imports.map(x => x.name).join();
       Imports = found;
       if (changed && S) { render(); if (found.length > before) toast(`🩺 ${found.length} visite${found.length > 1 ? 's' : ''} à importer (en haut à gauche)`); }
@@ -2357,7 +2366,7 @@ function importForm(item) {
     <div data-bloc="visite" style="display:none">
       <label class="f">Note <span class="hint">(apparaît dans la timeline : pas de donnée médicale)</span><textarea name="note" placeholder="Ex. : vu en visite de reprise, à revoir avec l'employeur pour le poste"></textarea></label>
     </div>
-    <div class="actions"><button type="button" class="btn danger" data-ignore>🗑 Ignorer cette fiche</button><span class="grow"></span><button type="button" class="btn" data-close>Plus tard</button><button class="btn pri">Importer</button></div>`,
+    <div class="actions"><button type="button" class="btn danger" data-ignore>🗑 Ignorer cette fiche</button>${avecDossiers() ? '<button type="button" class="btn" data-consulter>🩺 Ouvrir en consultation</button>' : ''}<span class="grow"></span><button type="button" class="btn" data-close>Plus tard</button><button class="btn pri">Importer</button></div>`,
     async fd => {
       const o = Object.fromEntries(fd);
       let entId = o.entId;
@@ -2381,6 +2390,7 @@ function importForm(item) {
         R.tab = 'timeline';
       }
       await removeArrivee(item);
+      if (avecDossiers()) await Consult.finDeVisite(d, o.choix === 'amen' ? S.amenagements.at(-1) : null);
       save(); R.page = 'ent'; R.ent = entId; R.filter = 'all';
       toast('🩺 Visite importée');
       if (Imports.length) setTimeout(() => importForm(Imports[0]), 300);
@@ -2402,6 +2412,7 @@ function importForm(item) {
         form.amenagement.value = r.concl; form.contexte.value = r.avant; marque();
       });
       marque();
+      const oc = form.querySelector('[data-consulter]'); if (oc) oc.onclick = async () => { await removeArrivee(item); await Consult.ouvrirActe(d); };
       form.querySelector('[data-ignore]').onclick = async () => {
         if (!confirm('Supprimer cette fiche sans l\'importer ?')) return;
         await removeArrivee(item); dlg.close(); render(); toast('Fiche supprimée');
@@ -2698,7 +2709,7 @@ async function start() {
   const info = await detectApi();
   if (info) {
     Store.mode = 'api'; Store.info = info;
-    await loadData();
+    await loadData(); if (avecDossiers()) await Consult.charger();
     if (!S.entreprises.length && !S.events.length) showApiWelcome(); else { render(); checkArrivees(); }
     setTimeout(() => checkMaj(false), 2500);
     return;

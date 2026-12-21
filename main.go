@@ -12,7 +12,7 @@ package main
 import (
 	"crypto/rand"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -42,10 +42,13 @@ const (
 )
 
 // Version : remplacée à la fabrication par GitHub (étiquette vX.Y.Z).
-var Version = "1.5.0"
+var Version = "1.6.0"
 
 //go:embed web/index.html
 var indexHTML []byte
+
+//go:embed web/metiers.js web/consult.js
+var scripts embed.FS
 
 //go:embed web/icone.ico
 var iconeICO []byte
@@ -125,6 +128,8 @@ func main() {
 func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", serveIndex)
+	mux.HandleFunc("/metiers.js", serveScript)
+	mux.HandleFunc("/consult.js", serveScript)
 	mux.HandleFunc("/favicon.ico", serveIcone)
 	mux.HandleFunc("/icone.png", serveIcone)
 	mux.HandleFunc("/api/info", apiInfo)
@@ -133,6 +138,9 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/files/", apiFile)
 	mux.HandleFunc("/api/arrivees", apiArrivees)
 	mux.HandleFunc("/api/arrivees/", apiArrivee)
+	mux.HandleFunc("/api/dossiers", apiDossiers)
+	mux.HandleFunc("/api/dossiers/", apiDossier)
+	mux.HandleFunc("/api/cle", apiCle)
 	mux.HandleFunc("/api/backup", apiBackup)
 	mux.HandleFunc("/api/historique", apiHistorique)
 	mux.HandleFunc("/api/historique/", apiHistorique)
@@ -195,7 +203,7 @@ CREATE TABLE IF NOT EXISTS etat (id INTEGER PRIMARY KEY CHECK (id = 1), json TEX
 CREATE TABLE IF NOT EXISTS historique (jour TEXT PRIMARY KEY, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fichiers (id TEXT PRIMARY KEY, nom TEXT NOT NULL, taille INTEGER NOT NULL, type TEXT, cree TEXT NOT NULL, contenu BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS arrivees (id TEXT PRIMARY KEY, recu TEXT NOT NULL, json TEXT NOT NULL);
-`)
+` + tableDossiers)
 	if err != nil {
 		return err
 	}
@@ -264,6 +272,16 @@ func serveIndex(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(indexHTML)
+}
+
+func serveScript(w http.ResponseWriter, r *http.Request) {
+	b, err := scripts.ReadFile("web" + r.URL.Path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Write(b)
 }
 
 func serveIcone(w http.ResponseWriter, r *http.Request) {

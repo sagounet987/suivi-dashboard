@@ -15,6 +15,14 @@ Les seuls échanges avec internet : la vérification des mises à jour (GitHub) 
 - On dépose un fichier ou un lien sur une tâche (il y est joint), sur un projet ou sur la page (une tâche est créée). Ctrl+V colle une capture d'écran ou un lien.
 - Une tâche peut être rattachée à une entreprise : elle apparaît alors aussi sur sa page.
 
+## Consultation, salariés, fiches de poste
+
+- **Import de la liste des salariés** (Excel) : un dossier par salarié, une fiche de poste par entreprise et par poste.
+- **Ctrl+Alt+S** depuis l'acte médical : en début de visite, le salarié s'ouvre avec son poste ; en fin de visite, l'import de l'aménagement est proposé.
+- **Trame de visite** composée d'après les risques du poste, à copier dans le logiciel médical, et gardée dans le dossier.
+- **Bibliothèque des métiers** (`web/metiers.js`) : tâches, risques, critères de surveillance renforcée (arrêté n° 126 CM, Polynésie française), questions à poser, conseils au salarié et actions de l'employeur (libellés des thésaurus Présanse).
+- **Dossiers chiffrés** (AES-256-GCM) dans la base ; clé protégée par la session Windows, avec une clé de secours à garder ailleurs. Ils ne sont ni dans l'export `.json` ni dans l'historique quotidien. Les aménagements et la timeline, eux, ne sont pas chiffrés.
+
 ## Sans fenêtre noire
 
 Le logiciel tourne en arrière-plan. Son icône 📒 est dans la zone de notification de Windows (près de l'horloge) : clic pour rouvrir la fenêtre, clic droit pour quitter ou pour le lancer à l'ouverture de Windows. Ses messages vont dans `%LOCALAPPDATA%\SuiviEntreprises\journal.txt`.
@@ -37,9 +45,12 @@ Envoyer une étiquette `vX.Y.Z` (par ex. `git tag v1.2.0 && git push origin v1.2
 |---|---|
 | `main.go` | Petit serveur local + base SQLite (mails/PDF rangés dans la base), sauvegarde quotidienne |
 | `systeme_windows.go` | Icône dans la zone de notification, lancement à l'ouverture de Windows |
+| `dossiers.go`, `chiffre*.go` | Dossiers des salariés, chiffrement et clé de secours |
 | `liens.go` | Titre des liens et des vidéos YouTube déposés dans les tâches |
 | `update.go` | Mise à jour automatique depuis GitHub |
 | `web/index.html` | L'interface (aussi utilisable seule dans Chrome, en mode « dossier ») |
+| `web/consult.js` | Consultation, salariés, fiches de poste, import de la liste |
+| `web/metiers.js` | Bibliothèque des métiers et des risques |
 | `web/icone.ico`, `rsrc_windows_amd64.syso` | L'icône du logiciel (refaite par `outils/icone.js` à partir d'un émoticône) |
 | `scripts/import-acte.ps1` | Lit la fenêtre « Acte médical » du logiciel médical et envoie la visite à l'outil |
 | `scripts/lancer-import.bat` | Lance le script par double-clic / raccourci clavier |

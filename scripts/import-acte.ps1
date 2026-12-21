@@ -3,10 +3,12 @@
 #  À lancer quand la fenêtre « Acte médical » est ouverte (raccourci Ctrl+Alt+S).
 #
 #  Ce script LIT seulement (il ne clique et ne modifie rien dans le logiciel).
-#  Il lit : date, type de RDV, lieu, situation de travail, nom/prénom du salarié,
+#  Il lit : date, type de RDV, lieu, situation de travail, n° DN et nom/prénom du salarié,
 #           employeur (code + nom), notes générales, et le tableau des postes
 #           (par reconnaissance de texte Windows).
-#  Il ne lit PAS : n° DN, âge, sexe, ni les autres onglets.
+#  Il ne lit PAS : âge, sexe, ni les autres onglets.
+#  Notes générales vides = début de visite : l'application s'ouvre sur la consultation.
+#  Notes générales remplies = fin de visite : l'application propose l'import habituel.
 #  Il envoie une fiche à l'application Suivi entreprises (sur ce PC uniquement).
 #  Rien ne part sur internet.
 # =====================================================================
@@ -146,7 +148,7 @@ if ($dateTxt -match '(\d{1,2})/(\d{1,2})/(\d{4})') { $dateIso = '{0}-{1:00}-{2:0
 if ($dateTxt -match '(\d{1,2}):(\d{2})') { $heure = '{0:00}:{1}' -f [int]$Matches[1], $Matches[2] }
 
 # Cadre « Salarié » : la ligne « Employeur principal » (la plus basse : code + nom)
-# et le champ « Nom / Prénom ». Le n° DN, l'âge et le sexe ne sont pas lus.
+# et les champs « N° DN » et « Nom / Prénom ». L'âge et le sexe ne sont pas lus.
 $editsSal = @(Dans $cSal 'TDBEdit')
 $yMax = ($editsSal | ForEach-Object { $_.Current.BoundingRectangle.Y } | Measure-Object -Maximum).Maximum
 $ligneEmp = @($editsSal | Where-Object { [Math]::Abs($_.Current.BoundingRectangle.Y - $yMax) -lt 6 } | Sort-Object { $_.Current.BoundingRectangle.X })
@@ -156,11 +158,12 @@ elseif ($ligneEmp.Count -eq 1) { $empNom = Texte $ligneEmp[0] }
 # Colonne de gauche, de haut en bas : N° DN, Nom / Prénom, Nom de naissance, (code employeur)
 $minX = ($editsSal | ForEach-Object { $_.Current.BoundingRectangle.X } | Measure-Object -Minimum).Minimum
 $gauche = ParY ($editsSal | Where-Object { [Math]::Abs($_.Current.BoundingRectangle.X - $minX) -lt 6 -and [Math]::Abs($_.Current.BoundingRectangle.Y - $yMax) -ge 6 })
-$salarie = ''
-if ($gauche.Count -ge 2) { $salarie = Texte $gauche[1] }
+$salarie = ''; $dn = ''
+if ($gauche.Count -ge 2) { $dn = (Texte $gauche[0]) -replace '\D', ''; $salarie = Texte $gauche[1] }
 
 # Notes générales
 $notes = Texte ((Dans $cNotes 'TDBMemo') | Select-Object -First 1)
+$notesLues = [bool]$cNotes
 $avert = @()
 if (-not $cNotes) { $avert += "Notes générales non trouvées (affichez l'onglet « Détail de l'acte » avant de lancer l'import)." }
 
@@ -234,9 +237,9 @@ if ($grille) {
 # ---------------------------------------------------------------------
 $fiche = [ordered]@{
   format = 'suivi-acte-1'; lu = (Get-Date -Format 's')
-  date = $dateIso; heure = $heure; typeRdv = $typeRdv; lieu = $lieu; salarie = $salarie
+  date = $dateIso; heure = $heure; typeRdv = $typeRdv; lieu = $lieu; dn = $dn; salarie = $salarie
   employeurCode = $empCode; employeur = $empNom
-  situation = $situation; notes = $notes
+  situation = $situation; notes = $notes; notesLues = $notesLues
   postes = @($postes); posteActuel = $posteActuel
 }
 $json = $fiche | ConvertTo-Json -Depth 5
@@ -251,6 +254,24 @@ if ($appli) {
   $tmp = Join-Path $arr ($nom + '.tmp')
   [IO.File]::WriteAllText($tmp, $json, (New-Object Text.UTF8Encoding $false))
   Move-Item -LiteralPath $tmp -Destination (Join-Path $arr $nom) -Force
+}
+
+# Début de visite (notes vides) : on passe directement sur la fenêtre de l'application,
+# qui s'ouvre sur la consultation. Pas de message : une fenêtre de moins à fermer.
+if ($appli -and $notesLues -and -not $notes -and -not $avert.Count) {
+  $fen = $AE::RootElement.FindAll($TS::Children, $tout) |
+    Where-Object { $_.Current.ClassName -like 'Chrome_WidgetWin*' -and $_.Current.Name -like '*Suivi entreprises*' } | Select-Object -First 1
+  if ($fen) {
+    $hf = [IntPtr]$fen.Current.NativeWindowHandle
+    if ([SuiviW32]::IsIconic($hf)) { [SuiviW32]::ShowWindow($hf, 9) | Out-Null }
+    [SuiviW32]::SetForegroundWindow($hf) | Out-Null
+    return
+  }
+  # Le programme tourne sans fenêtre : le relancer la rouvre
+  if (Test-Path $appliTxt) {
+    $exe = (Get-Content $appliTxt -Encoding UTF8 -Raw).Trim()
+    if ($exe -and (Test-Path $exe)) { Start-Process -FilePath $exe; return }
+  }
 }
 
 # Petite confirmation qui se ferme toute seule

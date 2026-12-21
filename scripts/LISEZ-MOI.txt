@@ -35,6 +35,20 @@ TÂCHES ET PROJETS
   Dans une tâche : notes, étapes, date, PDF, images, mails, liens et vidéos YouTube.
   Glissez un fichier ou un lien sur une tâche, un projet ou la page ; Ctrl+V colle une capture d'écran.
 
+CONSULTATION ET SALARIÉS
+  1. Salariés > « Importer ma liste » : l'export Excel des salariés (nom, DN, employeur, poste,
+     SMR ou SMO). Le logiciel crée un dossier par salarié et une fiche de poste par entreprise et
+     par poste, avec les risques à cocher, les questions à poser et des conseils de prévention.
+  2. Une CLÉ DE SECOURS s'affiche : gardez-la hors de ce PC. Les dossiers sont chiffrés ; sans elle,
+     ils sont perdus si vous changez de PC ou si Windows est réinstallé. (Réglages > la revoir.)
+  3. En consultation, Ctrl+Alt+S selon le moment :
+     - notes générales vides (début) : le salarié s'ouvre avec son poste, ou son dossier est créé ;
+     - notes générales remplies (fin) : l'import habituel de l'aménagement est proposé.
+  4. « Examen fait, copier la trame », puis Ctrl+V dans votre logiciel médical. La trame est gardée
+     dans le dossier, et la fiche de poste est confirmée pour les prochains salariés.
+  Un modèle de métier décrit l'habituel : confirmez toujours les risques avec le salarié.
+  Le dossier médical officiel reste celui de votre logiciel médical : collez-y chaque trame.
+
 IMPORT DE L'ACTE
   Acte ouvert (onglet « Détail de l'acte »), Ctrl+Alt+S (ou double-clic sur lancer-import.bat).
   Si le logiciel est fermé, le script l'ouvre tout seul.

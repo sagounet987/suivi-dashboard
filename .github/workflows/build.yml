@@ -16,7 +16,25 @@ permissions:
   contents: write
 
 jobs:
+  # Sur un vrai Windows : chiffrement des dossiers (DPAPI) et syntaxe du script Ctrl+Alt+S
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Tests sous Windows
+        run: go test ./...
+      - name: Script import-acte.ps1 (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $e = $null; $t = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\scripts\import-acte.ps1", [ref]$t, [ref]$e) | Out-Null
+          $e | ForEach-Object { Write-Host "$($_.Extent.StartLineNumber) : $($_.Message)" }
+          if ($e.Count) { exit 1 }
   build:
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
