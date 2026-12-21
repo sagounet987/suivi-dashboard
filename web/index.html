@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi entreprises</title>
+<link rel="icon" href="favicon.ico">
 <style>
 :root{
   --bg:#f4f5f7; --side:#ebedf0; --card:#fff; --ink:#1f2430; --muted:#6b7280; --line:#e3e6ea;
@@ -219,6 +220,74 @@ table.bord td{vertical-align:top}
 .nb-l.ctx{border-left-color:#c9ccd2;color:var(--muted)}
 .nb-l.cut{border-left-color:var(--green);background:#e8f5e9;font-weight:700}
 .nb-l.am{border-left-color:var(--green);background:#f3faf3}
+/* --- Tâches & projets --- */
+.tache{gap:10px;padding:8px 12px}
+.tache .what{display:flex;align-items:center;gap:8px}
+.t-titre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tache.fait .t-titre{text-decoration:line-through;color:var(--muted);font-weight:400}
+.t-meta{display:inline-flex;gap:7px;font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
+.t-droite{display:flex;gap:6px;align-items:center;flex:none;max-width:48%;min-width:0}
+.t-chk{width:20px;height:20px;border-radius:50%;border:2px solid #b3b9c4;background:#fff;flex:none;cursor:pointer;padding:0;font-size:12px;line-height:16px;color:#fff;font-weight:700;transition:border-color .12s,background .12s}
+.t-chk:hover{border-color:var(--accent);background:var(--accent-bg)}
+.t-chk.on{background:var(--accent);border-color:var(--accent)}
+.pchip{border:0;background:var(--grey-bg);border-radius:999px;padding:1px 9px;font:inherit;font-size:12px;font-weight:600;color:var(--grey);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;flex:0 1 auto}
+.pchip:hover{background:var(--accent-bg);color:var(--accent)}
+.tache.open{background:#fff;border:1px solid #d9dce2;border-radius:12px;padding:12px 14px 10px;margin:10px 0 14px;box-shadow:0 8px 26px rgba(20,24,35,.13)}
+.t-head{display:flex;align-items:center;gap:10px}
+.t-in{flex:1;border:0;outline:0;font:inherit;font-size:15.5px;font-weight:700;background:none;padding:2px 0;min-width:0;color:var(--ink)}
+.t-notes{display:block;width:100%;border:0;outline:0;resize:none;font:inherit;color:#3d4350;background:none;padding:4px 0 4px 30px;margin:2px 0 6px;min-height:30px;overflow:hidden}
+.t-etapes{padding-left:30px;margin-bottom:8px}
+.t-et{display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid #f0f1f4}
+.t-et input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;flex:none;margin:0}
+.t-et input[data-etape]{flex:1;border:0;outline:0;font:inherit;background:none;padding:3px 0;min-width:0}
+.t-et input:checked + input{text-decoration:line-through;color:var(--muted)}
+.t-x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:1px 5px;border-radius:5px;flex:none}
+.t-x:hover{color:var(--red);background:var(--red-bg)}
+.t-pj{padding-left:30px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}
+.t-yt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;max-width:540px;background:#fafbfc}
+.t-yt:hover{border-color:var(--accent)}
+.t-ytimg{position:relative;width:128px;height:72px;border-radius:7px;overflow:hidden;background:#1f2430;flex:none}
+.t-ytimg img{width:100%;height:100%;object-fit:cover;display:block}
+.t-ytimg span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.t-ytt{flex:1;min-width:0;font-weight:600;font-size:13.5px}
+.t-imgs{display:flex;gap:8px;flex-wrap:wrap}
+.t-img{position:relative;width:104px;height:78px;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#f1f2f5}
+.t-img:hover{border-color:var(--accent)}
+.t-img img{width:100%;height:100%;object-fit:cover;display:block}
+.t-img .t-x{position:absolute;top:3px;right:3px;background:rgba(255,255,255,.92)}
+.file a{color:inherit;text-decoration:none;display:inline-flex;gap:4px;align-items:center;min-width:0}
+.file a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0 0 30px;font-size:12.5px}
+.t-bar + .t-bar{padding-top:6px}
+.t-bar .grow{flex:1}
+.t-o{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px 7px;background:#fff;color:var(--muted);font-weight:600}
+.t-o input{border:0;font:inherit;font-size:12.5px;background:none;color:var(--ink);outline:0}
+.t-bar select{border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;font:inherit;font-size:12.5px;color:var(--ink);max-width:210px}
+.t-lien{display:flex;gap:6px;padding:8px 0 0 30px}
+.t-lien input{flex:1;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
+.t-aide{padding:8px 0 0 30px}
+.qa{display:flex;align-items:center;gap:8px;background:#fff;border:1px dashed #cfd3da;border-radius:10px;padding:0 12px;margin:6px 0 4px;color:var(--accent);font-weight:700}
+.qa:focus-within{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.qa input{flex:1;border:0;outline:0;font:inherit;padding:10px 0;background:none;min-width:0}
+.qa-h{margin:0 0 14px 2px}
+.p-emoji{font-size:30px;line-height:1.15;border:0;background:none;cursor:pointer;padding:2px 4px;border-radius:8px}
+.p-emoji:hover{background:rgba(0,0,0,.06)}
+.p-notes{white-space:pre-wrap;color:#4b5260;margin:-4px 0 14px}
+.p-bar{height:5px;background:#e3e6ea;border-radius:3px;overflow:hidden;width:160px;display:inline-block;vertical-align:middle;margin-right:8px}
+.p-bar i{display:block;height:100%;background:var(--accent)}
+.p-ic{width:18px;text-align:center;flex:none}
+.cnt.g{color:var(--muted);font-weight:600;padding:0 4px}
+.row-em{display:flex;gap:12px;align-items:flex-end}
+.em-in{width:64px;height:58px;font-size:30px;text-align:center;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;font-family:inherit}
+.em-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.em{border:1px solid transparent;background:none;font-size:20px;border-radius:8px;cursor:pointer;padding:3px 0}
+.em:hover{background:var(--grey-bg)} .em.on{border-color:var(--accent);background:var(--accent-bg)}
+.tache.dragged{opacity:.4}
+.tache.drop,.side-item.drop{outline:2px dashed var(--accent);background:var(--accent-bg)}
+.tache.drop-av{box-shadow:0 -3px 0 var(--accent)} .tache.drop-ap{box-shadow:0 3px 0 var(--accent)}
+.drophint{position:fixed;bottom:26px;left:calc(50% + 125px);transform:translateX(-50%);background:var(--accent);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;z-index:60;pointer-events:none;box-shadow:0 8px 24px rgba(119,25,170,.35);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-box{position:relative;padding-top:56.25%;background:#000;border-radius:10px;overflow:hidden}
+.yt-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .dragging main::after{content:"Déposez ici pour ajouter au journal";position:fixed;inset:14px 14px 14px 264px;border:3px dashed var(--accent);border-radius:16px;background:rgba(119,25,170,.06);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--accent);pointer-events:none}
 </style>
 </head>
@@ -300,7 +369,7 @@ let Maj = null;   // mise à jour disponible (version application)
 /* Mode « appli » (SuiviEntreprises.exe) : tout passe par le petit serveur local, base SQLite. */
 async function api(method, path, body, headers = {}) {
   const r = await fetch(path, { method, body, headers: { 'X-Suivi': '1', ...headers } });
-  if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+  if (!r.ok) { const e = new Error((await r.text()).trim() || r.statusText); e.status = r.status; throw e; }
   return r;
 }
 async function detectApi() {
@@ -318,11 +387,12 @@ async function dirRead(path) { const d = await dirOf(path.slice(0, -1), false); 
 async function dirExists(path) { try { await dirRead(path); return true; } catch { return false; } }
 
 let S = null;
-function blank() { return { version: 2, entreprises: [], events: [], amenagements: [], priorites: [], actions: [], settings: { delaiEnPlace: 6, delaiRelance: 1, delaiPremier: 1, monEmail: '', ficheMaxAns: 4 } }; }
+function blank() { return { version: 2, entreprises: [], events: [], amenagements: [], priorites: [], actions: [], projets: [], taches: [], settings: { delaiEnPlace: 6, delaiRelance: 1, delaiPremier: 1, monEmail: '', ficheMaxAns: 4 } }; }
 function normalize(s) {
   const b = blank();
   s = { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}) } };
-  ['entreprises', 'events', 'amenagements', 'priorites', 'actions'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  ['entreprises', 'events', 'amenagements', 'priorites', 'actions', 'projets', 'taches'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  s.taches.forEach(t => { ['liens', 'fichiers', 'etapes'].forEach(k => { if (!Array.isArray(t[k])) t[k] = []; }); t.titre = t.titre || ''; t.notes = t.notes || ''; });
   s.entreprises.forEach(e => { e.contacts = e.contacts || []; });
   s.events.forEach(e => { e.fichiers = e.fichiers || []; });
   s.amenagements.forEach(a => { a.historique = a.historique || []; });
@@ -360,7 +430,7 @@ function syncAmEvents() {
   return changed;
 }
 async function loadData() {
-  if (Store.mode === 'api') { const r = await api('GET', '/api/data'); S = normalize(r.status === 204 ? blank() : await r.json()); }
+  if (Store.mode === 'api') { const r = await api('GET', '/api/data'); Store.rev = Number(r.headers.get('X-Rev')) || 0; S = normalize(r.status === 204 ? blank() : await r.json()); }
   else if (Store.mode === 'dir') {
     try { S = normalize(JSON.parse(await (await dirRead([DATA_FILE])).text())); }
     catch (e) { if (e.name === 'NotFoundError') S = blank(); else throw e; }
@@ -370,11 +440,24 @@ async function loadData() {
 let saveTimer = null, saving = Promise.resolve(), pending = false;
 function save() {
   pending = true; clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { saving = saving.then(doSave).catch(e => { console.error(e); toast("⚠️ Enregistrement impossible : " + e.message, true); }); }, 250);
+  saveTimer = setTimeout(() => { saving = saving.then(doSave).catch(async e => {
+    console.error(e);
+    if (e.status === 409) {   // une autre fenêtre a enregistré entre-temps : on reprend ses données plutôt que de les écraser
+      pending = false;
+      try { await loadData(); render(); } catch (e2) { console.error(e2); }
+      toast("⚠️ Les données ont été modifiées dans une autre fenêtre : la dernière modification faite ici n'a pas été enregistrée, refaites-la.", true);
+    } else toast('⚠️ Enregistrement impossible : ' + (e instanceof TypeError ? 'Suivi entreprises ne répond plus. Relancez SuiviEntreprises.exe.' : e.message), true);
+  }); }, 250);
 }
+/* Plusieurs fenêtres ouvertes : en revenant sur celle-ci, on recharge si une autre a enregistré entre-temps. */
+async function syncRev() {
+  if (Store.mode !== 'api' || !S || pending || dlg.open || R.openT) return;
+  try { const i = await detectApi(); if (i && i.rev !== Store.rev && !pending) { await loadData(); render(); } } catch (e) { console.warn(e); }
+}
+window.addEventListener('focus', syncRev);
 async function doSave() {
   const txt = JSON.stringify(S, null, 1);
-  if (Store.mode === 'api') await api('PUT', '/api/data', txt, { 'Content-Type': 'application/json' });
+  if (Store.mode === 'api') Store.rev = (await (await api('PUT', '/api/data', txt, { 'Content-Type': 'application/json', 'X-Rev': String(Store.rev || 0) })).json()).rev;
   else if (Store.mode === 'dir') { await dirWrite([DATA_FILE], txt); await dirWrite(['Sauvegardes', `suivi-${today()}.json`], txt); }
   else await kvSet('data', JSON.parse(txt));
   pending = false;
@@ -623,6 +706,7 @@ function dues(entId) {
   S.events.forEach(e => { if (e.relance && !e.relanceFaite) out.push({ k: 'rel', date: e.relance, entId: e.entId, o: e }); });
   S.priorites.forEach(p => { if (p.etat === 'en_cours' && p.echeance) out.push({ k: 'prio', date: p.echeance, entId: p.entId, o: p }); });
   S.actions.forEach(a => { if (a.etat === 'en_place' && a.verifier) out.push({ k: 'act', date: a.verifier, entId: a.entId, o: a }); });
+  S.taches.forEach(t => { if (tVisible(t) && tDate(t)) out.push({ k: 'tache', date: tDate(t), entId: t.entId || '', o: t }); });
   return out.filter(x => !entId || x.entId === entId).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 function addEvent(o) { const e = { id: uid(), fichiers: [], texte: '', date: today(), ...o }; S.events.push(e); return e; }
@@ -653,26 +737,281 @@ function entStats(e) {
 }
 const ficheTxt = (e, st) => st.fiche === 'absente' ? '<span class="b red">À faire</span>' : st.fiche === 'ancienne' ? `<span class="b amber">${parse(e.ficheDate).getFullYear()} · à actualiser</span>` : `<span class="b green">${fmt(e.ficheDate)}</span>`;
 
-/* ================= Navigation & rendu ================= */
-let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '', openMails: new Set(), openEv: new Set() };
-function go(o) {
-  Object.assign(R, o); render(); $('main') && ($('main').scrollTop = 0);
-  if (R.page === 'settings' && Store.mode === 'api') detectApi().then(i => { if (i) { Store.info = i; if (R.page === 'settings' && !dlg.open) render(); } });
+/* ================= Tâches & projets ================= */
+/* Une tâche : titre, notes, étapes, fichiers (PDF, images, mails…), liens (sites, vidéos YouTube), date « quand »,
+   échéance, répétition ; rangée dans un projet (sinon : boîte de réception) et, si besoin, rattachée à une entreprise. */
+const REPETE = { '': 'Ne pas répéter', jour: 'Chaque jour', semaine: 'Chaque semaine', quinzaine: 'Toutes les 2 semaines', mois: 'Chaque mois', trimestre: 'Tous les 3 mois', an: 'Chaque année' };
+const EMOJIS = ['📘', '📣', '🎓', '🔁', '📁', '📌', '💡', '🗓️', '🧰', '🩺', '🏥', '🦺', '⚠️', '📊', '📝', '✉️', '📞', '👥', '🎯', '🧪', '🧠', '❤️', '🌿', '🌴', '🌊', '🚧', '🏗️', '🚚', '🍞', '💻', '📷', '🎬', '🎤', '🛒', '💶', '🏠', '✈️', '⭐', '🔥', '✅', '🧹', '📚', '🔬', '🧾', '🗂️', '🛠️', '☎️', '🎁'];
+const tache = id => S.taches.find(t => t.id === id);
+const projet = id => S.projets.find(p => p.id === id);
+const tDate = t => t.quand || t.echeance || '';
+const tVisible = t => !t.fait || R.justDone.has(t.id);   // une tâche qu'on vient de cocher reste affichée jusqu'au changement de page
+const tVide = t => !t.titre.trim() && !t.notes.trim() && !t.liens.length && !t.fichiers.length && !t.etapes.length;
+const urlOk = u => { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x : null; } catch { return null; } };
+const hote = u => urlOk(u)?.hostname.replace(/^www\./, '') || String(u);
+const ytId = u => (/^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i.exec(u) || [])[1] || '';
+const RE_URL = /https?:\/\/[^\s<>"']+/gi;
+const estImage = n => /\.(png|jpe?g|gif|webp)$/i.test(n);
+
+function nouvelleTache(o = {}) {
+  const t = { id: uid(), titre: '', notes: '', projetId: '', entId: '', quand: '', echeance: '', repete: '', fait: false, faitLe: '', cree: today(),
+    ordre: S.taches.reduce((m, x) => Math.max(m, x.ordre || 0), 0) + 1, liens: [], fichiers: [], etapes: [], ...o };
+  S.taches.push(t); return t;
+}
+/* Où ranger une tâche créée depuis la page affichée ? */
+function ctxTache() {
+  if (R.page === 'projet' && projet(R.projet)) return { projetId: R.projet };
+  if (R.page === 'ent' && ent(R.ent)) return { entId: R.ent };
+  if (R.page === 'todo') return { quand: today() };
+  return {};
+}
+const versCible = v => v === 'todo' ? { quand: today() } : v.startsWith('p:') ? { projetId: v.slice(2) } : v.startsWith('e:') ? { entId: v.slice(2) } : {};
+const nomCible = v => v === 'todo' ? '« À faire » (aujourd\'hui)' : v === 'inbox' ? 'la boîte de réception' : v.startsWith('p:') ? `« ${projet(v.slice(2))?.nom || '?'} »` : `« ${entName(v.slice(2))} »`;
+/* Saisie rapide : le texte devient le titre ; les liens qu'il contient sont rangés comme liens. */
+function ajoutRapide(txt, extra = {}) {
+  const urls = txt.match(RE_URL) || [];
+  let titre = txt; urls.forEach(u => { titre = titre.replace(u, ' '); }); titre = titre.replace(/\s+/g, ' ').trim();
+  const t = nouvelleTache({ titre, ...ctxTache(), ...extra });
+  if (!titre && urls.length) { t.titre = hote(urls[0]); t.titreAuto = true; }   // remplacé par le titre de la page dès qu'il est connu
+  urls.forEach(u => ajouterLien(t, u));
+  save(); return t;
+}
+function ajouterLien(t, u) {
+  const x = urlOk(u); if (!x) { toast('Lien non reconnu : ' + u, true); return null; }
+  if (t.liens.some(l => l.url === x.href)) return null;
+  const l = { id: uid(), url: x.href, titre: '', yt: ytId(x.href) }; t.liens.push(l);
+  // Le titre de la page (ou de la vidéo) est demandé par le logiciel ; rien d'autre que l'adresse du lien n'est envoyé.
+  if (Store.mode === 'api') api('GET', '/api/lien?u=' + encodeURIComponent(l.url)).then(r => r.json()).then(j => {
+    if (!j.titre || !S.taches.includes(t)) return;
+    l.titre = j.titre; if (j.auteur) l.auteur = j.auteur;
+    if (t.titreAuto) { t.titre = j.titre; delete t.titreAuto; }
+    save(); majTache(t.id);
+  }).catch(() => { /* hors ligne : on garde l'adresse */ });
+  return l;
+}
+/* Ajoute des fichiers et des liens à une tâche. Un raccourci internet (.url) déposé devient un lien. */
+async function joindre(t, files = [], urls = []) {
+  urls = [...urls];
+  for (const f of files) {
+    try {
+      if (/\.url$/i.test(f.name) && f.size < 20000) { const m = /^URL=(.+)$/mi.exec(await f.text()); if (m && urlOk(m[1])) { urls.push(m[1].trim()); continue; } }
+      t.fichiers.push(await putFile({ nom: 'Tâches' }, f));
+      if (!t.titre) t.titre = f.name.replace(/\.[^.]+$/, '');
+    } catch (e) { console.error(e); toast('Fichier non ajouté (' + f.name + ') : ' + e.message, true); }
+  }
+  if (!t.titre && urls.length && urlOk(urls[0])) { t.titre = hote(urls[0]); t.titreAuto = true; }
+  urls.forEach(u => ajouterLien(t, u));
+  save();
+}
+const refPartagee = (ref, sauf) => S.taches.some(x => x !== sauf && x.fichiers.some(f => f.ref === ref));
+async function supprimerTache(t) {
+  for (const f of t.fichiers) if (!refPartagee(f.ref, t)) await delFile(f.ref);
+  S.taches = S.taches.filter(x => x !== t);
+  if (R.openT === t.id) R.openT = null;
+  save();
+}
+/* Coche / décoche. Une tâche qui se répète crée tout de suite la suivante. */
+function terminerTache(t) {
+  t.fait = !t.fait; t.faitLe = t.fait ? today() : '';
+  if (!t.fait) { R.justDone.delete(t.id); save(); return; }
+  R.justDone.add(t.id);
+  if (t.repete) {
+    const pas = { jour: d => addDays(d, 1), semaine: d => addDays(d, 7), quinzaine: d => addDays(d, 14), mois: d => addMonths(d, 1), trimestre: d => addMonths(d, 3), an: d => addMonths(d, 12) }[t.repete];
+    const dec = (d, k) => { for (let i = 0; i < k; i++) d = pas(d); return d; };
+    const base = tDate(t) || today(); let k = 1; while (dec(base, k) <= today()) k++;
+    const n = nouvelleTache({ ...t, id: uid(), fait: false, faitLe: '', cree: today(), quand: t.quand ? dec(t.quand, k) : t.echeance ? '' : dec(today(), 1), echeance: t.echeance ? dec(t.echeance, k) : '',
+      etapes: t.etapes.map(s => ({ ...s, id: uid(), fait: false })), liens: t.liens.map(l => ({ ...l })), fichiers: t.fichiers.map(f => ({ ...f })) });
+    t.repete = '';
+    toast(`🔁 Prochaine fois : ${fmt(tDate(n))}`);
+  }
+  save();
+}
+function fermerTache() {
+  const t = R.openT && tache(R.openT);
+  R.openT = null; R.lienT = null;
+  if (t && tVide(t)) S.taches = S.taches.filter(x => x !== t);
+  save(); render();
+}
+function rangerTache(t, v) {
+  if (v === 'inbox') { t.projetId = ''; t.entId = ''; } else Object.assign(t, versCible(v));
+  save(); render(); toast(`Rangée dans ${nomCible(v)}`);
+}
+/* Glisser une tâche au-dessus / en dessous d'une autre (boîte de réception, projet) */
+function ordonner(t, cibleId, avant) {
+  const l = parOrdre(S.taches.filter(x => !x.fait && (R.page === 'projet' ? x.projetId === R.projet : !x.projetId && !x.entId) && x !== t));
+  const i = l.findIndex(x => x.id === cibleId); if (i < 0) return;
+  l.splice(avant ? i : i + 1, 0, t);
+  l.forEach((x, n) => { x.ordre = n + 1; });
+  save(); render();
 }
 
+/* ---------- Affichage d'une tâche ---------- */
+function tacheRow(t, ctx = '') {
+  const tj = today(), d = tDate(t);
+  const cls = t.fait ? 'fait' : d && d <= tj ? 'late' : d && d <= addDays(tj, 7) ? 'soon' : '';
+  const chk = `<button type="button" class="t-chk ${t.fait ? 'on' : ''}" data-act="tDone" data-id="${t.id}" title="${t.fait ? 'Remettre à faire' : 'Terminer'}">${t.fait ? '✓' : ''}</button>`;
+  if (R.openT === t.id) return tacheOuverte(t, ctx, chk);
+  const p = t.projetId && projet(t.projetId), e = t.entId && ent(t.entId);
+  const nE = t.etapes.length, nEf = t.etapes.filter(x => x.fait).length;
+  const meta = [t.notes.trim() && '<span title="Notes">📝</span>', nE && `<span title="Étapes">☑ ${nEf}/${nE}</span>`, t.liens.some(l => l.yt) && '<span title="Vidéo YouTube">▶️</span>',
+    t.liens.some(l => !l.yt) && '<span title="Lien">🔗</span>', t.fichiers.length && `<span title="${t.fichiers.length} fichier(s)">📎${t.fichiers.length > 1 ? ' ' + t.fichiers.length : ''}</span>`,
+    t.repete && `<span title="${REPETE[t.repete]}">🔁</span>`].filter(Boolean).join('');
+  const flag = t.echeance && !t.fait && !(ctx.includes('d') && !t.quand) ? `<span class="b ${t.echeance <= tj ? 'red' : 'grey'}" title="Échéance : ${fmt(t.echeance)}">🚩 ${fmtShort(t.echeance)}</span>` : '';
+  const quand = t.fait ? `<span class="small muted">fait le ${fmtShort(t.faitLe)}</span>` : ctx.includes('d') || !t.quand ? ''
+    : t.quand <= tj ? `<span class="b amber" title="Prévu le ${fmt(t.quand)}">⭐ ${t.quand === tj ? "Aujourd'hui" : fmtShort(t.quand)}</span>` : `<span class="b grey" title="Prévu le ${fmt(t.quand)}">📅 ${fmtShort(t.quand)}</span>`;
+  return `<div class="todo tache ${cls}" id="t-${t.id}" data-tid="${t.id}" data-ctx="${ctx}" draggable="true" data-act="tToggle" data-id="${t.id}">
+    ${ctx.includes('d') ? `<div class="dt"><b>${fmt(d)}</b>${t.fait ? '' : dueBadge(d)}</div>` : ''}
+    ${chk}
+    <div class="what"><span class="t-titre">${esc(t.titre) || '<span class="muted">Nouvelle tâche</span>'}</span>${meta ? `<span class="t-meta">${meta}</span>` : ''}</div>
+    <div class="t-droite">${p && !ctx.includes('p') ? `<button type="button" class="pchip" data-act="projet" data-id="${p.id}" title="Ouvrir le projet">${esc(p.emoji || '📁')} ${esc(p.nom)}</button>` : ''}${e && !ctx.includes('e') ? `<button type="button" class="entchip" data-act="ent" data-id="${e.id}"><i style="background:${e.couleur}"></i>${esc(e.nom)}</button>` : ''}${quand}${flag}</div></div>`;
+}
+function tacheOuverte(t, ctx, chk) {
+  const x = (act, k) => `<button type="button" class="t-x" data-act="${act}" data-id="${t.id}" data-k="${k}" title="Retirer">×</button>`;
+  const yts = t.liens.filter(l => l.yt), liens = t.liens.filter(l => !l.yt), imgs = [], autres = [];
+  t.fichiers.forEach((f, i) => (estImage(f.name) ? imgs : autres).push([f, i]));
+  const projets = S.projets.filter(p => !p.archive || p.id === t.projetId).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  const ents = S.entreprises.slice().sort((a, b) => (b.epingle ? 1 : 0) - (a.epingle ? 1 : 0) || a.nom.localeCompare(b.nom, 'fr'));
+  return `<div class="tache open" id="t-${t.id}" data-tid="${t.id}" data-ctx="${ctx}">
+    <div class="t-head">${chk}<input class="t-in" data-tf="titre" value="${esc(t.titre)}" placeholder="Nouvelle tâche" autocomplete="off"></div>
+    <textarea class="t-notes" data-tf="notes" rows="1" placeholder="Notes…">${esc(t.notes)}</textarea>
+    ${t.etapes.length ? `<div class="t-etapes">${t.etapes.map(s => `<div class="t-et"><input type="checkbox" data-etapechk="${s.id}" ${s.fait ? 'checked' : ''}><input data-etape="${s.id}" value="${esc(s.texte)}" placeholder="Étape" autocomplete="off">${x('tEtapeDel', s.id)}</div>`).join('')}</div>` : ''}
+    ${t.liens.length || t.fichiers.length ? `<div class="t-pj">
+      ${yts.map(l => `<div class="t-yt" data-act="tYT" data-id="${t.id}" data-k="${l.id}" title="Lire la vidéo"><div class="t-ytimg"><img src="https://i.ytimg.com/vi/${esc(l.yt)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer" draggable="false"><span>▶</span></div><div class="t-ytt">${esc(l.titre || 'Vidéo YouTube')}<div class="small muted">${esc(l.auteur || 'youtube.com')}</div></div>${x('tLienDel', l.id)}</div>`).join('')}
+      ${imgs.length ? `<div class="t-imgs">${imgs.map(([f, i]) => `<div class="t-img" data-act="tFileOpen" data-id="${t.id}" data-k="${i}" title="${esc(f.name)}"><img data-thumb="${esc(f.ref)}" alt="" draggable="false">${x('tFileDel', i)}</div>`).join('')}</div>` : ''}
+      ${liens.length || autres.length ? `<div class="chips" style="margin:0">
+        ${liens.map(l => `<span class="file"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">🔗 <span>${esc(l.titre || hote(l.url))}</span>${l.titre ? ` <span class="muted">${esc(hote(l.url))}</span>` : ''}</a>${x('tLienDel', l.id)}</span>`).join('')}
+        ${autres.map(([f, i]) => `<span class="file" data-act="tFileOpen" data-id="${t.id}" data-k="${i}" title="${esc(f.name)}">${fileIcon(f.name)} <span>${esc(f.name)}</span> <span class="muted">${sizeTxt(f.size)}</span>${x('tFileDel', i)}</span>`).join('')}</div>` : ''}
+    </div>` : ''}
+    ${R.lienT === t.id ? `<div class="t-lien"><input id="lienIn" placeholder="Collez ici l'adresse d'un site ou d'une vidéo YouTube, puis Entrée" autocomplete="off"><button type="button" class="btn sm pri" data-act="tLienOk" data-id="${t.id}">Ajouter</button></div>` : ''}
+    <div class="t-bar">
+      <label class="t-o" title="Quand m'en occuper : la tâche apparaît dans « À faire » à partir de ce jour">📅 Quand <input type="date" data-tf="quand" value="${esc(t.quand)}"></label>
+      ${[["Aujourd'hui", 0], ['Demain', 1], ['+7 j', 7], ['Sans date', '']].map(([l, n]) => `<button type="button" class="chip" data-act="tQuand" data-id="${t.id}" data-j="${n}">${l}</button>`).join('')}
+      <label class="t-o" title="Date limite">🚩 Échéance <input type="date" data-tf="echeance" value="${esc(t.echeance)}"></label>
+      <select data-tf="repete" title="Répétition : quand vous cochez la tâche, la suivante est créée">${Object.entries(REPETE).map(([k, l]) => opt(k, (k ? '🔁 ' : '') + l, t.repete === k)).join('')}</select>
+    </div>
+    <div class="t-bar">
+      <select data-tf="projetId" title="Projet">${opt('', '📥 Boîte de réception', !t.projetId)}${projets.map(p => opt(p.id, (p.emoji || '📁') + ' ' + p.nom, p.id === t.projetId)).join('')}</select>
+      ${ents.length ? `<select data-tf="entId" title="Rattacher à une entreprise : la tâche apparaît aussi sur sa page">${opt('', '🏢 Aucune entreprise', !t.entId)}${ents.map(e => opt(e.id, e.nom, e.id === t.entId)).join('')}</select>` : ''}
+      <button type="button" class="btn sm" data-act="tEtapeAdd" data-id="${t.id}">☑ Étape</button>
+      <button type="button" class="btn sm" data-act="tFile" data-id="${t.id}">📎 Fichier</button>
+      <button type="button" class="btn sm" data-act="tLien" data-id="${t.id}">🔗 Lien / vidéo</button>
+      <span class="grow"></span>
+      <button type="button" class="btn sm ghost danger" data-act="tDel" data-id="${t.id}">🗑 Supprimer</button>
+      <button type="button" class="btn sm pri" data-act="tClose">Terminé</button>
+    </div>
+    <div class="hint t-aide">Glissez ici un PDF, une image, un mail, un lien ou une vidéo YouTube. Ctrl+V colle une capture d'écran ou un lien.</div>
+  </div>`;
+}
+/* Redessine une seule tâche (sans toucher au reste de la page) */
+function majTache(id) {
+  const el = document.getElementById('t-' + id), t = tache(id); if (!el || !t) return;
+  garderFocus(() => { el.outerHTML = tacheRow(t, el.dataset.ctx || ''); });
+  apresTaches();
+}
+/* Amène à l'écran la tâche qu'on vient de créer ou de compléter ; pour une nouvelle, le titre est prêt à être tapé. */
+function montrerTache(id, titre) {
+  const el = document.getElementById('t-' + id); if (!el) return;
+  el.scrollIntoView({ block: 'nearest' });
+  if (titre) el.querySelector('[data-tf="titre"]')?.select();
+}
+const hauteurAuto = a => { a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight + 2, 420) + 'px'; a.style.overflow = a.scrollHeight > 420 ? 'auto' : 'hidden'; };
+const Vignettes = new Map();
+function apresTaches() {
+  document.querySelectorAll('.t-notes').forEach(hauteurAuto);
+  document.querySelectorAll('img[data-thumb]:not([src])').forEach(async img => {
+    const ref = img.dataset.thumb;
+    try { if (!Vignettes.has(ref)) { const f = await getFile(ref); if (!f) throw new Error('introuvable'); Vignettes.set(ref, URL.createObjectURL(f)); } img.src = Vignettes.get(ref); }
+    catch { img.alt = '🖼️'; }
+  });
+}
+function lecteurYT(l) {
+  if (!l || !/^[\w-]{11}$/.test(l.yt)) return;
+  openDlg(`<h3>▶️ ${esc(l.titre || 'Vidéo YouTube')}</h3>
+    <div class="yt-box"><iframe src="https://www.youtube-nocookie.com/embed/${l.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="actions"><a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube ↗</a><span class="grow"></span><button type="button" class="btn pri" data-close>Fermer</button></div>`, null, null, true);
+}
+
+/* ---------- Projet ---------- */
+function projetForm(p) {
+  const isNew = !p; p = p || { emoji: EMOJIS[S.projets.length % EMOJIS.length], nom: '', notes: '' };
+  openDlg(`<h3>${isNew ? 'Nouveau projet' : 'Modifier le projet'}</h3>
+    <div class="row-em"><input name="emoji" class="em-in" value="${esc(p.emoji)}" maxlength="12" title="Émoticône du projet" autocomplete="off">
+      <label class="f" style="flex:1">Nom du projet<input name="nom" required value="${esc(p.nom)}" placeholder="Ex. : Page Facebook, Formation, Relances dossiers…" autocomplete="off"></label></div>
+    <div class="f">Émoticône <span class="hint">(cliquez-en un, ou tapez le vôtre dans la case de gauche : touche Windows + point ouvre le clavier d'émoticônes)</span>
+      <div class="em-grid">${EMOJIS.map(x => `<button type="button" class="em ${x === p.emoji ? 'on' : ''}" data-em="${x}">${x}</button>`).join('')}</div></div>
+    <label class="f">Notes <span class="hint">(objectif, liens utiles, mots de passe à ne PAS noter ici…)</span><textarea name="notes" style="min-height:70px">${esc(p.notes)}</textarea></label>
+    ${isNew ? '' : `<label class="hint" style="display:block"><input type="checkbox" name="archive" ${p.archive ? 'checked' : ''}> Projet terminé : le retirer de la colonne de gauche (il reste dans « Terminées »)</label>`}
+    ${actionsHtml(!isNew)}`,
+    fd => {
+      const o = { nom: fd.get('nom').trim(), emoji: fd.get('emoji').trim() || '📁', notes: fd.get('notes'), archive: fd.has('archive') };
+      if (!o.nom) return false;
+      if (isNew) { const n = { id: uid(), ordre: S.projets.reduce((m, x) => Math.max(m, x.ordre || 0), 0) + 1, ...o }; S.projets.push(n); R.page = 'projet'; R.projet = n.id; }
+      else Object.assign(projet(p.id), o);
+      save();
+    },
+    form => {
+      form.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { form.emoji.value = b.dataset.em; form.querySelectorAll('.em.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
+      const b = form.querySelector('[data-del]'); if (b) b.onclick = async () => {
+        const ts = S.taches.filter(x => x.projetId === p.id), nO = ts.filter(x => !x.fait).length;
+        if (!confirm(`Supprimer le projet « ${p.nom} » ?${ts.length ? `\n\nSes ${ts.length} tâche(s) seront aussi supprimées${nO ? ` (dont ${nO} pas encore faite${nO > 1 ? 's' : ''})` : ''}, avec leurs fichiers.` : ''}`)) return;
+        for (const t of ts) await supprimerTache(t);
+        S.projets = S.projets.filter(x => x.id !== p.id);
+        R.page = 'inbox'; save(); dlg.close(); render(); toast(`Projet « ${p.nom} » supprimé`);
+      };
+      if (isNew) form.nom.focus();
+    });
+}
+
+/* ================= Navigation & rendu ================= */
+let R = { page: 'todo', ent: null, tab: 'timeline', filter: 'all', q: '', openMails: new Set(), openEv: new Set(), projet: null, openT: null, lienT: null, justDone: new Set() };
+const PAGES_T = ['todo', 'inbox', 'avenir', 'projet', 'suivi', 'journal'];   // pages où l'on peut déposer / coller pour créer une tâche
+function go(o) {
+  R.openT = null; R.lienT = null; R.justDone.clear();
+  Object.assign(R, o); render(); $('main') && ($('main').scrollTop = 0);
+  if (R.page === 'settings' && Store.mode === 'api') Promise.all([detectApi(), api('GET', '/api/demarrage').then(r => r.json()).catch(() => null), api('GET', '/api/historique').then(r => r.json()).catch(() => [])])
+    .then(([i, dem, hist]) => { if (i) Store.info = i; Store.dem = dem; Store.hist = hist; if (R.page === 'settings' && !dlg.open) render(); });
+}
+
+/* Redessine l'écran en gardant la position de défilement et le champ en cours de saisie. */
+function garderFocus(fn) {
+  const a = document.activeElement; let sel = null, pos = null, val = null;
+  if (a && a.matches?.('input,textarea,select') && !dlg.contains(a)) {
+    if (a.id) sel = '#' + a.id;
+    else if (a.dataset.tf && a.closest('.tache')) sel = `#${a.closest('.tache').id} [data-tf="${a.dataset.tf}"]`;
+    else if (a.dataset.etape) sel = `[data-etape="${a.dataset.etape}"]`;
+    try { pos = [a.selectionStart, a.selectionEnd]; } catch { /* champ sans curseur (date…) */ }
+    if (a.id === 'qa' || a.id === 'lienIn') val = a.value;
+  }
+  fn();
+  const n = sel && document.querySelector(sel);
+  if (n && n !== document.activeElement) { if (val != null) n.value = val; n.focus(); try { if (pos && pos[0] != null) n.setSelectionRange(pos[0], pos[1]); } catch { /* idem */ } }
+}
 function render() {
   if (!S) return;
+  const cle = [R.page, R.ent, R.projet, R.tab].join('|'), m = $('main'), sl = $('.side-list');
+  const y = m && R.cle === cle ? m.scrollTop : 0, y2 = sl ? sl.scrollTop : 0;
+  R.cle = cle;
+  garderFocus(render1);
+  if (y) $('main').scrollTop = y;
+  if (y2 && $('.side-list')) $('.side-list').scrollTop = y2;
+}
+function render1() {
   const t = today();
   const all = dues();
   const nTodo = all.filter(x => x.date <= addDays(t, 7)).length;
   const nLate = all.filter(x => x.date <= t).length;
   document.title = (nLate ? `(${nLate}) ` : '') + 'Suivi entreprises';
   const ents = S.entreprises.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const nInbox = S.taches.filter(x => !x.fait && !x.projetId && !x.entId).length;
+  const projets = S.projets.filter(x => !x.archive).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  const nSuivi = all.filter(x => x.entId && x.date <= t).length;
   $('#root').innerHTML = `<div class="app">
   <aside>
     <div class="side-top">
       <div class="side-title">📒 Suivi entreprises</div>
-      <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      <button class="side-item ${R.page === 'todo' ? 'on' : ''}" data-act="go" data-page="todo" data-dropt="todo">🔔 <span class="nm">À faire</span>${nTodo ? `<span class="cnt ${nLate ? 'r' : 'a'}">${nTodo}</span>` : ''}</button>
+      <button class="side-item ${R.page === 'inbox' ? 'on' : ''}" data-act="go" data-page="inbox" data-dropt="inbox">📥 <span class="nm">Boîte de réception</span>${nInbox ? `<span class="cnt g">${nInbox}</span>` : ''}</button>
+      <button class="side-item ${R.page === 'avenir' ? 'on' : ''}" data-act="go" data-page="avenir">📅 <span class="nm">À venir</span></button>
       <button class="side-item ${R.page === 'bord' ? 'on' : ''}" data-act="go" data-page="bord">📊 <span class="nm">Tableau de bord</span></button>
       ${Maj?.dispo ? `<button class="side-item maj-item" data-act="majInstall">⬆️ <span class="nm">Mise à jour ${esc(Maj.derniere)}</span></button>` : ''}
       ${Imports.length ? `<button class="side-item import-item" data-act="importActe">🩺 <span class="nm">Visite${Imports.length > 1 ? 's' : ''} à importer</span><span class="cnt r">${Imports.length}</span></button>` : ''}
@@ -686,7 +1025,14 @@ function render() {
         const q = normEmp(R.sideQ || ''), liste = ents.filter(e => !e.epingle).filter(e => !q || normEmp(e.nom).includes(q) || (e.nomsOfficiels || []).some(n => normEmp(n).includes(q)) || (e.codes || []).some(c => String(c).startsWith(R.sideQ.trim())));
         const courante = R.page === 'ent' && ent(R.ent) && !ent(R.ent).epingle && !ouvert ? ent(R.ent) : null;
         const nRetard = ents.filter(e => !e.epingle && all.some(x => x.entId === e.id && x.date <= t)).length;
-        return `<div class="side-label">📌 Épinglées</div>
+        const proj = x => { const ts = S.taches.filter(y => y.projetId === x.id && !y.fait), l = ts.filter(y => tDate(y) && tDate(y) <= t).length;
+          return `<button class="side-item ${R.page === 'projet' && R.projet === x.id ? 'on' : ''}" data-act="projet" data-id="${x.id}" data-dropt="p:${x.id}"><span class="p-ic">${esc(x.emoji || '📁')}</span><span class="nm">${esc(x.nom)}</span>${l ? `<span class="cnt r">${l}</span>` : ts.length ? `<span class="cnt g">${ts.length}</span>` : ''}</button>`; };
+        return `<div class="side-label">Mes projets</div>
+          ${projets.map(proj).join('') || '<div class="side-hint">Un projet par sujet : « Page Facebook », « Formation », « Relances dossiers »… chacun avec ses tâches, ses PDF, ses liens.</div>'}
+          <button class="side-item" data-act="newProjet" style="color:var(--accent)">＋ <span class="nm">Nouveau projet</span></button>
+          <button class="side-item ${R.page === 'suivi' ? 'on' : ''}" data-act="go" data-page="suivi" title="Toutes les relances et vérifications des entreprises, réunies automatiquement"><span class="p-ic">🏢</span><span class="nm">Relances entreprises</span>${nSuivi ? `<span class="cnt r">${nSuivi}</span>` : ''}</button>
+          <button class="side-item ${R.page === 'journal' ? 'on' : ''}" data-act="go" data-page="journal"><span class="p-ic">📓</span><span class="nm">Terminées</span></button>
+          <div class="side-label" style="margin-top:16px">📌 Entreprises épinglées</div>
           ${pins.map(item).join('') || '<div class="side-hint">Épinglez les entreprises que vous suivez le plus : 📌 en haut de leur page, ou au survol d\'une entreprise ci-dessous.</div>'}
           ${courante ? `<div class="side-label" style="margin-top:8px">Ouverte</div>${item(courante)}` : ''}
           <button class="side-label side-toggle" data-act="sideAll">${ouvert ? '▾' : '▸'} ${pins.length ? 'Autres entreprises' : 'Toutes les entreprises'} <span class="muted">${ents.length - pins.length}</span>${!ouvert && nRetard ? ` <span class="cnt r" title="Entreprises non épinglées avec du retard">${nRetard}</span>` : ''}</button>
@@ -699,12 +1045,14 @@ function render() {
       <div class="small muted">${Store.mode === 'api' ? '🗄️ Base locale (ce PC)' : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
     </div>
   </aside>
-  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord() : pageTodo()}</div></main>
+  <main><div class="wrap">${R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord()
+    : R.page === 'projet' && projet(R.projet) ? pageProjet() : R.page === 'inbox' ? pageInbox() : R.page === 'avenir' ? pageAvenir() : R.page === 'suivi' ? pageSuivi() : R.page === 'journal' ? pageJournal() : pageTodo()}</div></main>
   </div>`;
   const bl = document.querySelector('[data-bordlieu]'); if (bl) bl.onchange = () => { R.bordLieu = bl.value; render(); };
   const sq = $('#sideQ'); if (sq) sq.oninput = () => { R.sideQ = sq.value; const pos = sq.selectionStart; render(); const n = $('#sideQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
   const q = $('#q');
   setTimeout(() => { R.openMails.forEach(remplirMail); initFrise(); });
+  apresTaches();
   q.oninput = () => { R.q = q.value; if (R.q.trim().length >= 2) { R.page = 'search'; } else if (R.page === 'search') R.page = 'todo'; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 
@@ -712,6 +1060,7 @@ function render() {
 function todoRow(x, showEnt = true) {
   const t = today(), late = x.date <= t, soon = !late && x.date <= addDays(t, 7);
   let ico, what, acts;
+  if (x.k === 'tache') return tacheRow(x.o, showEnt ? 'd' : 'de');
   if (x.k === 'am') {
     const a = x.o; ico = '🛠️';
     what = `<b>Revérifier l'aménagement</b> — ${esc(a.salarie)}${a.poste ? ' · ' + esc(a.poste) : ''}<div class="small muted">${esc(a.amenagement)} · état actuel : ${ETATS[a.etat].l}</div>`;
@@ -744,14 +1093,67 @@ function pageTodo() {
   const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7));
   const nMasq = S.events.filter(x => x.masque).length;
   const recent = S.events.filter(x => !AMEN_TL.includes(x.type) && (R.showHidden || !x.masque)).sort((a, b) => (b.date + b.id) < (a.date + a.id) ? -1 : 1).slice(0, 12);
-  if (!S.entreprises.length) return `<div class="card"><h2>Bienvenue 👋</h2><p>Commencez par créer une entreprise dans la colonne de gauche.</p><button class="btn pri" data-act="newEnt">＋ Nouvelle entreprise</button></div>`;
   return `<div class="head"><div class="grow"><h1>À faire</h1><div class="sub">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div></div>
+  ${qaHtml("Ajouter une tâche pour aujourd'hui…")}
+  ${!S.entreprises.length && !S.taches.length ? `<div class="card"><h2>Bienvenue 👋</h2><p>Notez vos tâches ci-dessus, rangez-les dans des projets (colonne de gauche), et créez vos entreprises pour suivre leurs relances.</p><button class="btn pri" data-act="newEnt">＋ Nouvelle entreprise</button> <button class="btn" data-act="newProjet">＋ Nouveau projet</button></div>` : ''}
   <div class="sec">🔴 En retard / aujourd'hui <span class="muted small">${late.length}</span></div>
   ${late.map(x => todoRow(x)).join('') || '<div class="empty">Rien en retard 🎉</div>'}
   <div class="sec">🟠 Cette semaine <span class="muted small">${week.length}</span></div>
   ${week.map(x => todoRow(x)).join('') || '<div class="empty">Rien cette semaine.</div>'}
-  <div class="sec" style="margin-top:28px">🕘 Dernières activités, toutes entreprises<span style="flex:1"></span>${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
-  <div class="evl-list">${recent.map(e => evLine(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}</div>`;
+  ${S.events.length ? `<div class="sec" style="margin-top:28px">🕘 Dernières activités, toutes entreprises<span style="flex:1"></span>${nMasq ? `<button class="chip ${R.showHidden ? 'on' : ''}" data-act="showHidden">${R.showHidden ? '🙈 Cacher les masqués' : `👁 Voir les masqués (${nMasq})`}</button>` : ''}</div>
+  <div class="evl-list">${recent.map(e => evLine(e, true)).join('') || '<div class="empty">Aucune activité.</div>'}</div>` : ''}`;
+}
+
+/* ---------- Boîte de réception, À venir, projets, relances, terminées ---------- */
+const qaHtml = (ph, aide = true) => `<div class="qa"><span>＋</span><input id="qa" placeholder="${esc(ph)}" autocomplete="off"></div>
+  ${aide ? `<div class="hint qa-h">Entrée pour ajouter. Vous pouvez aussi coller un lien, ou glisser un PDF, une image, un mail ou une vidéo YouTube n'importe où sur cette page.</div>` : ''}`;
+const parOrdre = l => l.slice().sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+function pageInbox() {
+  const l = parOrdre(S.taches.filter(x => tVisible(x) && !x.projetId && !x.entId));
+  return `<div class="head"><div class="grow"><h1>📥 Boîte de réception</h1><div class="sub">Tout ce qui vous passe par la tête, sans réfléchir. Vous rangez ensuite : glissez une tâche vers un projet de la colonne de gauche.</div></div></div>
+  ${l.map(x => tacheRow(x)).join('') || '<div class="empty">La boîte est vide ✨</div>'}
+  ${qaHtml('Nouvelle tâche…')}`;
+}
+function pageProjet() {
+  const p = projet(R.projet), tous = S.taches.filter(x => x.projetId === p.id);
+  const ouv = parOrdre(tous.filter(tVisible)), faites = tous.filter(x => x.fait && !R.justDone.has(x.id)).sort((a, b) => (b.faitLe || '') < (a.faitLe || '') ? -1 : 1);
+  const nF = tous.filter(x => x.fait).length;
+  return `<div class="head"><button class="p-emoji" data-act="editProjet" data-id="${p.id}" title="Changer l'émoticône ou le nom">${esc(p.emoji || '📁')}</button>
+    <div class="grow"><h1>${esc(p.nom)}</h1><div class="sub">${tous.length ? `<span class="p-bar"><i style="width:${Math.round(nF / tous.length * 100)}%"></i></span>${nF} / ${tous.length} terminée${nF > 1 ? 's' : ''}` : 'Aucune tâche pour l\'instant'}${p.archive ? ' · <span class="b grey">Projet terminé</span>' : ''}</div></div>
+    <button class="btn sm ghost" data-act="editProjet" data-id="${p.id}">✏️ Modifier</button></div>
+  ${p.notes ? `<div class="p-notes">${esc(p.notes)}</div>` : ''}
+  ${ouv.map(x => tacheRow(x, 'p')).join('') || '<div class="empty">Rien à faire dans ce projet.</div>'}
+  ${qaHtml('Nouvelle tâche dans « ' + p.nom + ' »…')}
+  ${faites.length ? `<button class="link small" data-act="voirFaites" style="margin:6px 0 10px">${R.voirFaites ? '▾' : '▸'} Terminées (${faites.length})</button>${R.voirFaites ? faites.map(x => tacheRow(x, 'p')).join('') : ''}` : ''}`;
+}
+function pageAvenir() {
+  const t = today(), all = dues().filter(x => x.date > t);
+  let html = '', courant = '';
+  all.forEach(x => {
+    const j = diffDays(t, x.date), d = parse(x.date);
+    const g = j === 1 ? 'Demain' : j <= 7 ? (l => l[0].toUpperCase() + l.slice(1))(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) : monthLabel(x.date);
+    if (g !== courant) { courant = g; html += `<div class="sec">${g}</div>`; }
+    html += todoRow(x);
+  });
+  return `<div class="head"><div class="grow"><h1>📅 À venir</h1><div class="sub">Tout ce qui est daté après aujourd'hui : vos tâches, et les relances et vérifications des entreprises.</div></div></div>
+  ${html || '<div class="empty">Rien de prévu pour la suite.</div>'}`;
+}
+function pageSuivi() {
+  const t = today(), all = dues().filter(x => x.entId);
+  const late = all.filter(x => x.date <= t), week = all.filter(x => x.date > t && x.date <= addDays(t, 7)), plus = all.filter(x => x.date > addDays(t, 7));
+  const sans = parOrdre(S.taches.filter(x => tVisible(x) && x.entId && !tDate(x)));
+  const bloc = (titre, l, vide) => l.length || vide ? `<div class="sec">${titre} <span class="muted small">${l.length}</span></div>${l.map(x => todoRow(x)).join('') || `<div class="empty">${vide}</div>`}` : '';
+  return `<div class="head"><span class="p-emoji" style="cursor:default">🏢</span><div class="grow"><h1>Relances entreprises</h1><div class="sub">Liste automatique : relances de mails, aménagements à revérifier, échéances d'ordonnance, mesures à contrôler, et vos tâches rattachées à une entreprise.</div></div></div>
+  ${bloc("🔴 En retard / aujourd'hui", late, 'Rien en retard 🎉')}${bloc('🟠 Cette semaine', week, 'Rien cette semaine.')}${bloc('📅 Plus tard', plus, '')}
+  ${sans.length ? `<div class="sec">Tâches sans date <span class="muted small">${sans.length}</span></div>${sans.map(x => tacheRow(x)).join('')}` : ''}`;
+}
+function pageJournal() {
+  const l = S.taches.filter(x => x.fait).sort((a, b) => ((b.faitLe || '') + b.id) < ((a.faitLe || '') + a.id) ? -1 : 1), arch = S.projets.filter(p => p.archive);
+  let html = '', mois = '';
+  l.forEach(x => { const m = x.faitLe ? monthLabel(x.faitLe) : 'Sans date'; if (m !== mois) { mois = m; html += `<div class="month">${m}</div>`; } html += tacheRow(x); });
+  return `<div class="head"><div class="grow"><h1>📓 Terminées</h1><div class="sub">Les tâches cochées. Décochez-en une pour la remettre à faire.</div></div></div>
+  ${arch.length ? `<div class="sec">Projets terminés</div><div style="margin-bottom:8px">${arch.map(p => `<button class="btn" style="margin:0 6px 6px 0" data-act="projet" data-id="${p.id}">${esc(p.emoji || '📁')} ${esc(p.nom)}</button>`).join('')}</div>` : ''}
+  ${html || '<div class="empty">Aucune tâche terminée pour l\'instant.</div>'}`;
 }
 
 /* ---------- Page entreprise ---------- */
@@ -861,6 +1263,7 @@ function tabBord(e) {
   const t = today(), st = entStats(e), d = dues(e.id), il1an = addMonths(t, -12);
   const evs = S.events.filter(x => x.entId === e.id && x.date >= il1an);
   const n = ty => evs.filter(x => ty.includes(x.type)).length;
+  const sansDate = parOrdre(S.taches.filter(x => tVisible(x) && x.entId === e.id && !tDate(x)));
   const chiffres = [[n(['visite']), 'visite', 'visites en entreprise'], [n(['reunion']), 'CHST / réunion', 'CHST / réunions'], [n(['mail_env', 'mail_rec']), 'mail', 'mails'], [n(['appel']), 'appel', 'appels'], [n(['visite_med']), 'visite médicale importée', 'visites médicales importées'],
     [S.amenagements.filter(a => a.entId === e.id && a.debut >= il1an).length, 'aménagement préconisé', 'aménagements préconisés'], [S.actions.filter(a => a.entId === e.id && a.date >= il1an).length, "mesure prise par l'entreprise", "mesures prises par l'entreprise"]].filter(x => x[0]);
   return `<div class="strip">
@@ -869,8 +1272,9 @@ function tabBord(e) {
     <button class="stat" data-act="tab" data-tab="amen"><span>🛠️ Aménagements</span><b>${st.amActifs ? st.amActifs + ' suivi' + (st.amActifs > 1 ? 's' : '') : 'aucun'}</b>${st.amRetard ? `<i class="r">${st.amRetard} à revérifier</i>` : ''}</button>
     <button class="stat" data-act="tab" data-tab="prio"><span>🎯 Ordonnance</span><b>${st.prioCours ? st.prioCours + ' priorité' + (st.prioCours > 1 ? 's' : '') + ' en cours' : 'aucune'}</b>${st.prioRetard ? `<i class="r">${st.prioRetard} échéance dépassée</i>` : st.actPlace ? `<i>${st.actPlace} mesure${st.actPlace > 1 ? 's' : ''} en place</i>` : ''}</button>
   </div>
-  <div class="sec">🔔 À faire pour ${esc(e.nom)} <span class="muted small">${d.length}</span></div>
-  ${d.map(x => todoRow(x, false)).join('') || '<div class="empty">Rien à faire pour cette entreprise 🎉</div>'}
+  <div class="sec">🔔 À faire pour ${esc(e.nom)} <span class="muted small">${d.length + sansDate.length}</span></div>
+  ${d.map(x => todoRow(x, false)).join('') + sansDate.map(x => tacheRow(x, 'e')).join('') || '<div class="empty">Rien à faire pour cette entreprise 🎉</div>'}
+  ${qaHtml('Nouvelle tâche pour ' + e.nom + '…', false)}
   <div class="sec" style="margin-top:22px">📈 Sur les 12 derniers mois</div>
   <div class="card" style="padding:12px 16px">${chiffres.length ? `<div class="chiffres">${chiffres.map(([v, un, pl]) => `<div><b>${v}</b> ${v > 1 ? pl : un}</div>`).join('')}</div>` : '<span class="muted">Aucune activité enregistrée sur les 12 derniers mois.</span>'}</div>`;
 }
@@ -1001,7 +1405,11 @@ function pageSearch() {
   const ams = S.amenagements.filter(a => norm([a.salarie, a.poste, a.amenagement].join(' ')).includes(q));
   const prs = S.priorites.filter(p => norm([p.intitule, p.note, p.interlocuteur].join(' ')).includes(q));
   const acts = S.actions.filter(a => norm([a.action, a.perimetre, a.categorie, a.note].join(' ')).includes(q));
+  const tas = S.taches.filter(x => norm([x.titre, x.notes, projet(x.projetId)?.nom, ...x.etapes.map(y => y.texte), ...x.liens.map(y => y.titre + ' ' + y.url), ...x.fichiers.map(y => y.name)].join(' ')).includes(q)).sort((a, b) => (a.fait ? 1 : 0) - (b.fait ? 1 : 0));
+  const prjs = S.projets.filter(x => norm(x.nom + ' ' + (x.notes || '')).includes(q));
   return `<div class="head"><div class="grow"><h1>Recherche « ${esc(R.q)} »</h1></div><button class="btn" data-act="clearQ">Effacer</button></div>
+  ${prjs.length ? `<div class="sec">Projets</div>${prjs.map(x => `<button class="btn" style="margin:0 6px 6px 0" data-act="projet" data-id="${x.id}">${esc(x.emoji || '📁')} ${esc(x.nom)}</button>`).join('')}` : ''}
+  ${tas.length ? `<div class="sec">Tâches <span class="muted small">${tas.length}</span></div>${tas.map(x => tacheRow(x)).join('')}` : ''}
   ${ents.length ? `<div class="sec">Entreprises</div>${ents.map(e => `<button class="btn" style="margin:0 6px 6px 0" data-act="ent" data-id="${e.id}">${esc(e.nom)}</button>`).join('')}` : ''}
   ${ams.length ? `<div class="sec">Aménagements</div>${ams.map(a => `<div class="todo" style="cursor:pointer" data-act="openAm" data-id="${a.id}"><button class="entchip" data-act="ent" data-id="${a.entId}"><i style="background:${entColor(a.entId)}"></i>${esc(entName(a.entId))}</button><div class="what"><b>${esc(a.salarie)}</b> · ${esc(a.amenagement)}</div><span class="b ${ETATS[a.etat].c}">${ETATS[a.etat].l}</span></div>`).join('')}` : ''}
   ${prs.length || acts.length ? `<div class="sec">Prévention</div>${prs.map(p => `<div class="todo" style="cursor:pointer" data-act="openPrio" data-id="${p.entId}"><button class="entchip" data-act="ent" data-id="${p.entId}"><i style="background:${entColor(p.entId)}"></i>${esc(entName(p.entId))}</button><div class="what">🎯 <b>${esc(p.intitule)}</b></div><span class="b ${PRIO_ETATS[p.etat].c}">${PRIO_ETATS[p.etat].l}</span></div>`).join('')}
@@ -1017,11 +1425,12 @@ function pageSettings() {
   <div class="card"><h2>Où sont mes données ?</h2>
     ${Store.mode === 'api' ? `<p>Dans la base de l'application, <b>sur ce PC uniquement</b>. Les mails et PDF déposés sont rangés <b>à l'intérieur</b> : plus de dossiers ni de liens qui cassent.</p>
     <ul class="small"><li>Base : <code>${esc(Store.info.base)}</code></li><li>Fichiers rangés : ${Store.info.fichiers} (${sizeTxt(Store.info.tailleFichiers || 0)})</li>
-    <li>Sauvegarde automatique chaque jour (14 jours conservés) : <code>${esc(Store.info.sauvegardes)}</code></li></ul>
+    <li>Sauvegarde automatique chaque jour (14 jours conservés${Store.info.nSauvegardes ? `, ${sizeTxt(Store.info.tailleSauvegardes || 0)} au total` : ''}) : <code>${esc(Store.info.sauvegardes)}</code></li></ul>
     <p class="small muted">Ces sauvegardes sont sur le même disque : téléchargez régulièrement une sauvegarde complète et rangez-la dans un endroit validé par votre service.</p>
     <p class="small">Version du logiciel : <b>${esc(Store.info.version)}</b>${Maj?.dispo ? ` · <b style="color:var(--accent)">version ${esc(Maj.derniere)} disponible</b>` : Maj?.erreur ? ` · <span class="muted">vérification impossible (${esc(Maj.erreur)})</span>` : Maj ? ' · à jour ✓' : ''}
       <button class="btn sm" data-act="${Maj?.dispo ? 'majInstall' : 'majCheck'}" style="margin-left:8px">${Maj?.dispo ? '⬆️ Mettre à jour' : 'Vérifier les mises à jour'}</button></p>
     <button class="btn pri" data-act="backupDb">⬇️ Télécharger une sauvegarde complète</button>
+    <button class="btn" data-act="restaurer" title="Une copie des données est gardée chaque jour pendant 90 jours">⏪ Revenir à une version précédente</button>
     <button class="btn" data-act="migrate">📂 Récupérer les données de l'ancienne version</button>`
     : Store.mode === 'dir' ? `<p>Dans le dossier <b>📁 ${esc(Store.dir.name)}</b> de votre PC :</p>
     <ul class="small"><li><b>suivi-entreprises.json</b> : toutes vos données</li><li><b>un sous-dossier par entreprise</b> : les mails et PDF déposés, avec leur date dans le nom du fichier</li><li><b>Sauvegardes</b> : une copie des données par jour</li></ul>
@@ -1031,6 +1440,11 @@ function pageSettings() {
     <button class="btn" data-act="importAdh">📥 Importer mes adhérents (Excel)</button>
     <button class="btn" data-act="exportJson">${Store.mode === 'api' ? 'Exporter les données (.json, sans les fichiers)' : 'Exporter une sauvegarde'}</button>
   </div>
+  ${Store.mode === 'api' ? `<div class="card"><h2>Le logiciel sur ce PC</h2>
+    <p>Suivi entreprises tourne <b>en arrière-plan, sans fenêtre noire</b>. Son icône 📒 est près de l'horloge, en bas à droite de l'écran (au besoin, cliquez sur la petite flèche <b>^</b>) : un clic rouvre la fenêtre, un clic droit permet de quitter.</p>
+    ${Store.dem?.possible ? `<label style="display:block;margin:10px 0"><input type="checkbox" data-act="demarrage" ${Store.dem.actif ? 'checked' : ''}> <b>Lancer Suivi entreprises à l'ouverture de Windows</b> <span class="muted small">(en arrière-plan : les imports de visites et le raccourci fonctionnent tout de suite)</span></label>` : ''}
+    <button class="btn" data-act="quitter">⏻ Arrêter le logiciel</button>
+  </div>` : ''}
   <div class="card"><h2>Délais de vérification des aménagements</h2>
     <form id="setForm"><div class="row2">
       <label class="f">Premier point après préconisation (mois)<input type="number" min="0" name="delaiPremier" value="${s.delaiPremier}"><span class="hint">Vérifier la mise en place</span></label>
@@ -1096,6 +1510,7 @@ function entForm(e) {
       S.amenagements = S.amenagements.filter(x => x.entId !== e.id);
       S.priorites = S.priorites.filter(x => x.entId !== e.id);
       S.actions = S.actions.filter(x => x.entId !== e.id);
+      S.taches.forEach(x => { if (x.entId === e.id) x.entId = ''; });   // les tâches rattachées sont gardées
       R.page = 'todo'; save(); dlg.close(); render(); toast(`« ${e.nom} » supprimée`);
     }; });
 }
@@ -1576,8 +1991,12 @@ function printPrio() {
 }
 
 /* ================= Actions (clics) ================= */
+let clicDepuisTache = false;   // sélectionner du texte en sortant de la fiche ne doit pas la refermer
+document.addEventListener('mousedown', e => { clicDepuisTache = !!e.target.closest?.('.tache.open'); }, true);
 document.addEventListener('click', async ev => {
   document.querySelectorAll('details.addmenu[open]').forEach(d => { if (!d.contains(ev.target) || ev.target.closest('.am-i')) d.removeAttribute('open'); });
+  // un clic en dehors de la tâche ouverte la referme (comme dans Things)
+  if (R.openT && !dlg.open && !clicDepuisTache && document.contains(ev.target) && !ev.target.closest('.tache.open, .toast')) fermerTache();
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
   if (el.closest('.ev, .todo') && el !== el.closest('.ev, .todo')) ev.stopPropagation();
@@ -1639,6 +2058,29 @@ document.addEventListener('click', async ev => {
     case 'majCheck': await checkMaj(true); toast(Maj?.dispo ? `⬆️ Version ${Maj.derniere} disponible` : Maj?.erreur ? 'Vérification impossible : ' + Maj.erreur : '✓ Le logiciel est à jour'); break;
     case 'majInstall': majInstall(); break;
     case 'importAdh': pickXlsx(); break;
+    /* --- tâches & projets --- */
+    case 'projet': go({ page: 'projet', projet: id }); break;
+    case 'newProjet': projetForm(); break;
+    case 'editProjet': projetForm(projet(id)); break;
+    case 'voirFaites': R.voirFaites = !R.voirFaites; render(); break;
+    case 'tToggle': R.openT = id; R.lienT = null; render(); break;
+    case 'tClose': fermerTache(); break;
+    case 'tDone': { const t = tache(id); if (!t) break; terminerTache(t); if (R.openT === id) R.openT = null; render(); break; }
+    case 'tDel': { const t = tache(id); if (!t || (!tVide(t) && !confirm(`Supprimer la tâche « ${t.titre || 'sans titre'} » ?${t.fichiers.length ? '\n\nSes fichiers seront aussi supprimés.' : ''}`))) break; await supprimerTache(t); render(); break; }
+    case 'tQuand': { const t = tache(id); t.quand = el.dataset.j === '' ? '' : addDays(today(), +el.dataset.j); save(); majTache(id); break; }
+    case 'tEtapeAdd': { const t = tache(id), e2 = { id: uid(), texte: '', fait: false }; t.etapes.push(e2); save(); majTache(id); document.querySelector(`[data-etape="${e2.id}"]`)?.focus(); break; }
+    case 'tEtapeDel': { const t = tache(id); t.etapes = t.etapes.filter(x => x.id !== el.dataset.k); save(); majTache(id); break; }
+    case 'tFile': pickFiles(async files => { const t = tache(id); if (!t) return; await joindre(t, files); majTache(id); }); break;
+    case 'tLien': R.lienT = R.lienT === id ? null : id; majTache(id); $('#lienIn')?.focus(); break;
+    case 'tLienOk': validerLien(id); break;
+    case 'tLienDel': { const t = tache(id); t.liens = t.liens.filter(l => l.id !== el.dataset.k); save(); majTache(id); break; }
+    case 'tFileDel': { const t = tache(id), i = +el.dataset.k, f = t.fichiers[i]; if (!f || !confirm(`Retirer « ${f.name} » de la tâche ?`)) break; t.fichiers.splice(i, 1); if (!refPartagee(f.ref)) await delFile(f.ref); save(); majTache(id); break; }
+    case 'tFileOpen': { const f = tache(id)?.fichiers[+el.dataset.k]; if (f) openStoredFile(f); break; }
+    case 'tYT': lecteurYT(tache(id)?.liens.find(l => l.id === el.dataset.k)); break;
+    /* --- réglages --- */
+    case 'demarrage': try { Store.dem = await (await api('PUT', '/api/demarrage?actif=' + (el.checked ? 1 : 0))).json(); toast(Store.dem.actif ? '✓ Suivi entreprises se lancera tout seul à l\'ouverture de Windows' : 'Lancement automatique désactivé'); } catch (e) { toast('Impossible : ' + e.message, true); } render(); break;
+    case 'quitter': if (confirm('Arrêter Suivi entreprises ?\n\nPour le relancer : double-clic sur SuiviEntreprises.exe.')) { clearTimeout(saveTimer); if (pending) await doSave(); await saving; try { await api('POST', '/api/quitter'); } catch { /* déjà arrêté */ } splash('<h1>📒 Suivi entreprises est arrêté</h1><p class="muted">Vous pouvez fermer cette fenêtre. Pour le relancer : double-clic sur <b>SuiviEntreprises.exe</b>.</p>'); S = null; } break;
+    case 'restaurer': restaurerForm(); break;
     case 'exportJson': downloadBlob(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `suivi-entreprises-${today()}.json`); break;
   }
 });
@@ -1651,22 +2093,140 @@ document.addEventListener('submit', ev => {
   save(); toast('Réglages enregistrés');
 });
 
-/* ================= Glisser-déposer ================= */
-let dragDepth = 0;
-const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
-document.addEventListener('dragenter', e => { if (!hasFiles(e) || dlg.open) return; dragDepth++; if (R.page === 'ent') document.body.classList.add('dragging'); });
-document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
-document.addEventListener('dragover', e => {
-  if (!hasFiles(e)) return; e.preventDefault();
-  document.querySelectorAll('[data-drop].drop').forEach(x => x.classList.remove('drop'));
-  const t = e.target.closest?.('[data-drop]'); if (t) t.classList.add('drop');
-});
-document.addEventListener('drop', e => {
-  if (!hasFiles(e)) return; e.preventDefault();
-  dragDepth = 0; document.body.classList.remove('dragging');
-  document.querySelectorAll('[data-drop].drop').forEach(x => x.classList.remove('drop'));
+/* Revenir aux données d'un jour précédent (une copie par jour est gardée 90 jours dans la base). */
+function restaurerForm() {
+  const h = (Store.hist || []).filter(x => x.jour !== today());
+  if (!h.length) { toast("Pas encore de version précédente : il y en aura une dès demain."); return; }
+  openDlg(`<h3>⏪ Revenir à une version précédente</h3>
+    <p class="small muted">Le logiciel garde une copie de vos données par jour pendant 90 jours (telles qu'elles étaient au dernier enregistrement de ce jour-là). Utile après une suppression par erreur.</p>
+    <label class="f">Revenir aux données du<select name="jour">${h.map(x => opt(x.jour, parse(x.jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' — ' + ilYa(x.jour))).join('')}</select></label>
+    <p style="color:var(--red)"><b>Attention :</b> tout ce qui a été saisi depuis ce jour-là sera remplacé. Les fichiers supprimés depuis ne reviennent pas (ils restent dans les sauvegardes complètes).</p>
+    <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Revenir à cette date</button></div>`,
+    async fd => {
+      const jour = fd.get('jour');
+      if (!confirm(`Remplacer les données actuelles par celles du ${fmt(jour)} ?`)) return false;
+      const d = await (await api('GET', '/api/historique/' + jour)).json();
+      if (!d || !Array.isArray(d.entreprises)) throw new Error('version illisible');
+      S = normalize(d); syncAmEvents(); R.page = 'todo'; save(); toast(`⏪ Données du ${fmt(jour)} rétablies`);
+    });
+}
+
+/* ================= Tâches : clavier, saisie, collage ================= */
+function validerLien(id) {
+  const inp = $('#lienIn'), t = tache(id); if (!inp || !t) return;
+  const urls = inp.value.match(RE_URL) || (urlOk('https://' + inp.value.trim()) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(inp.value.trim()) ? ['https://' + inp.value.trim()] : []);
+  if (!urls.length) { toast("Collez l'adresse complète du site ou de la vidéo (https://…).", true); return; }
+  urls.forEach(u => ajouterLien(t, u)); R.lienT = null; save(); majTache(id);
+}
+document.addEventListener('keydown', e => {
+  const a = e.target; if (!S || !a.matches) return;
+  if (a.id === 'qa' && e.key === 'Enter') { e.preventDefault(); const v = a.value.trim(); if (v) { ajoutRapide(v); a.value = ''; render(); $('#qa')?.scrollIntoView({ block: 'nearest' }); } return; }
+  if (a.id === 'lienIn' && e.key === 'Enter') { e.preventDefault(); validerLien(a.closest('.tache').dataset.tid); return; }
+  if (a.dataset.tf === 'titre' && e.key === 'Enter') { e.preventDefault(); fermerTache(); return; }
+  if (a.dataset.etape && (e.key === 'Enter' || (e.key === 'Backspace' && !a.value))) {
+    e.preventDefault();
+    const t = tache(a.closest('.tache').dataset.tid), i = t.etapes.findIndex(x => x.id === a.dataset.etape); let cible;
+    if (e.key === 'Enter') { cible = { id: uid(), texte: '', fait: false }; t.etapes.splice(i + 1, 0, cible); } else { t.etapes.splice(i, 1); cible = t.etapes[Math.max(0, i - 1)]; }
+    save(); majTache(t.id); if (cible) document.querySelector(`[data-etape="${cible.id}"]`)?.focus();
+    return;
+  }
   if (dlg.open) return;
-  const files = [...e.dataTransfer.files]; if (!files.length) return;
+  if (R.openT && (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); fermerTache(); return; }
+  if (!a.matches('input,textarea,select') && (e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.altKey && !e.metaKey) { const q = $('#qa'); if (q) { e.preventDefault(); q.focus(); } }
+});
+document.addEventListener('input', e => {
+  const a = e.target, row = a.closest?.('.tache.open'); if (!row) return;
+  const t = tache(row.dataset.tid); if (!t) return;
+  if (a.dataset.tf === 'titre') { t.titre = a.value; delete t.titreAuto; save(); }
+  else if (a.dataset.tf === 'notes') { t.notes = a.value; hauteurAuto(a); save(); }
+  else if (a.dataset.etape) { const x = t.etapes.find(y => y.id === a.dataset.etape); if (x) { x.texte = a.value; save(); } }
+});
+document.addEventListener('change', e => {
+  const a = e.target, row = a.closest?.('.tache.open'); if (!row) return;
+  const t = tache(row.dataset.tid); if (!t) return;
+  if (['quand', 'echeance', 'repete', 'projetId', 'entId'].includes(a.dataset.tf)) { t[a.dataset.tf] = a.value; save(); }
+  else if (a.dataset.etapechk) { const x = t.etapes.find(y => y.id === a.dataset.etapechk); if (x) { x.fait = a.checked; save(); } }
+});
+/* Ctrl+V : une capture d'écran, un fichier ou un lien collé va dans la tâche ouverte (sinon, crée une tâche). */
+document.addEventListener('paste', async e => {
+  const cd = e.clipboardData; if (!S || dlg.open || !cd) return;
+  const a = document.activeElement, dansChamp = !!a?.matches?.('input,textarea'), ouverte = R.openT && tache(R.openT);
+  const txt = (cd.getData('text/plain') || '').trim();
+  const files = txt ? [] : [...cd.files];   // copié depuis Word ou Excel, le presse-papiers contient le texte ET son image : c'est le texte qui compte
+  const urls = !files.length && !dansChamp && /^(https?:\/\/\S+\s*)+$/i.test(txt) ? txt.split(/\s+/) : [];
+  if (!(files.length && (ouverte || !dansChamp)) && !urls.length) return;
+  if (!ouverte && !PAGES_T.includes(R.page)) return;
+  e.preventDefault();
+  const t = ouverte || nouvelleTache(ctxTache());
+  await joindre(t, files, urls); R.openT = t.id; render(); montrerTache(t.id, !ouverte);
+  toast(files.length ? `📎 ${files.length > 1 ? files.length + ' fichiers ajoutés' : 'Fichier ajouté'}` : '🔗 Lien ajouté');
+});
+document.addEventListener('error', e => { if (e.target.matches?.('.t-ytimg img')) e.target.style.visibility = 'hidden'; }, true);
+dlg.addEventListener('close', () => { dlg.innerHTML = ''; });   // arrête aussi une vidéo en cours de lecture
+
+/* ================= Glisser-déposer ================= */
+/* On peut déposer : des fichiers (PDF, images, mails…), un lien (site, vidéo YouTube) ou une tâche qu'on déplace.
+   Sur une entreprise : le fichier entre dans son journal (comme avant). Sur une tâche : il y est joint.
+   Sur un projet, ou n'importe où sur une page de tâches : une nouvelle tâche est créée avec. */
+let dragDepth = 0, dragT = null;
+const typesDe = e => [...(e.dataTransfer?.types || [])];
+const hasFiles = e => typesDe(e).includes('Files');
+const hasLien = e => !dragT && !hasFiles(e) && typesDe(e).includes('text/uri-list');
+const urlsDe = dt => { let l = (dt.getData('text/uri-list') || '').split(/\r?\n/).filter(x => x && !x.startsWith('#')); if (!l.length) { const t = (dt.getData('text/plain') || '').trim(); if (/^https?:\/\/\S+$/i.test(t)) l = [t]; } return l.filter(urlOk); };
+function indiceDrop(txt) {
+  let h = $('#dropHint');
+  if (!txt) { h?.remove(); return; }
+  if (!h) { h = document.createElement('div'); h.id = 'dropHint'; h.className = 'drophint'; document.body.appendChild(h); }
+  h.textContent = txt;
+}
+function finDrag() {
+  dragDepth = 0; document.body.classList.remove('dragging'); indiceDrop('');
+  document.querySelectorAll('.drop, .drop-av, .drop-ap, .dragged').forEach(x => x.classList.remove('drop', 'drop-av', 'drop-ap', 'dragged'));
+}
+/* Que se passera-t-il si on lâche ici ? */
+function cibleDrop(e) {
+  const tg = e.target.closest ? e.target : e.target.parentElement; if (!tg) return null;
+  const side = tg.closest('[data-dropt]'), row = tg.closest('.tache'), sideEnt = tg.closest('[data-drop]');
+  if (dragT) {
+    if (side) return { k: 'ranger', el: side, v: side.dataset.dropt, txt: 'Ranger dans ' + nomCible(side.dataset.dropt) };
+    if (sideEnt) return { k: 'ranger', el: sideEnt, v: 'e:' + sideEnt.dataset.drop, txt: 'Rattacher à ' + nomCible('e:' + sideEnt.dataset.drop) };
+    if (row && row.dataset.tid !== dragT && ['inbox', 'projet'].includes(R.page) && !tache(row.dataset.tid)?.fait) { const r = row.getBoundingClientRect(), av = e.clientY < r.top + r.height / 2; return { k: 'ordre', el: row, cls: av ? 'drop-av' : 'drop-ap', av, id: row.dataset.tid }; }
+    return null;
+  }
+  if (row && tache(row.dataset.tid)) return { k: 'joindre', el: row, id: row.dataset.tid, txt: `📎 Joindre à « ${tache(row.dataset.tid).titre || 'cette tâche'} »` };
+  if (side) return { k: 'creer', el: side, v: side.dataset.dropt, txt: '＋ Nouvelle tâche dans ' + nomCible(side.dataset.dropt) };
+  if (sideEnt) return hasFiles(e) ? { k: 'ent', el: sideEnt, id: sideEnt.dataset.drop } : null;
+  if (R.page === 'ent') return hasFiles(e) ? { k: 'ent', id: R.ent } : null;
+  if (PAGES_T.includes(R.page)) return { k: 'creer', v: 'page', txt: '＋ Créer une tâche avec ' + (hasFiles(e) ? 'ce fichier' : 'ce lien') };
+  return null;
+}
+document.addEventListener('dragstart', e => {
+  const r = e.target.closest?.('.tache[draggable]'); if (!r) return;
+  dragT = r.dataset.tid; e.dataTransfer.setData('application/x-suivi-tache', dragT); e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => r.classList.add('dragged'));
+});
+document.addEventListener('dragend', () => { dragT = null; finDrag(); });
+document.addEventListener('dragenter', e => { if (dlg.open || !(hasFiles(e) || hasLien(e))) return; dragDepth++; if (R.page === 'ent' && hasFiles(e)) document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', e => { if (!(hasFiles(e) || hasLien(e))) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) finDrag(); });
+document.addEventListener('dragover', e => {
+  const f = hasFiles(e); if (!f && !hasLien(e) && !dragT) return;
+  if (f) e.preventDefault();   // sinon le navigateur ouvrirait le fichier à la place de l'application
+  document.querySelectorAll('.drop, .drop-av, .drop-ap').forEach(x => x.classList.remove('drop', 'drop-av', 'drop-ap'));
+  const c = !dlg.open && S && cibleDrop(e);
+  indiceDrop(c ? c.txt : '');
+  if (!c) { if (!f) e.dataTransfer.dropEffect = 'none'; return; }
+  e.preventDefault(); e.dataTransfer.dropEffect = dragT ? 'move' : 'copy';
+  c.el?.classList.add(c.cls || 'drop');
+});
+document.addEventListener('drop', async e => {
+  const f = hasFiles(e), l = hasLien(e); if (!f && !l && !dragT) return;
+  e.preventDefault();
+  const c = !dlg.open && S ? cibleDrop(e) : null, deplacee = dragT && tache(dragT);
+  const files = f ? [...e.dataTransfer.files] : [], urls = l ? urlsDe(e.dataTransfer) : [];
+  dragT = null; finDrag();
+  if (dlg.open || !S) return;
+  if (deplacee) { if (c?.k === 'ranger') rangerTache(deplacee, c.v); else if (c?.k === 'ordre') ordonner(deplacee, c.id, c.av); return; }
+  if (!files.length && !urls.length) return;
   const actes = files.filter(f => /^acte-.*\.json$/i.test(f.name));
   if (actes.length) {
     (async () => {
@@ -1680,11 +2240,19 @@ document.addEventListener('drop', e => {
     })();
     return;
   }
-  const t = e.target.closest?.('[data-drop]');
-  const entId = t ? t.dataset.drop : R.page === 'ent' ? R.ent : null;
-  if (!entId) { toast("Déposez le fichier sur une entreprise (dans la colonne de gauche) ou ouvrez d'abord sa page."); return; }
-  if (R.page !== 'ent' || R.ent !== entId) go({ page: 'ent', ent: entId, tab: 'timeline' });
-  eventForm(null, { files, entId });
+  if (!c) { toast('Déposez sur une tâche, un projet ou « Boîte de réception » pour en faire une tâche, ou sur une entreprise pour l\'ajouter à son journal.'); return; }
+  if (c.k === 'ent') {
+    if (R.page !== 'ent' || R.ent !== c.id) go({ page: 'ent', ent: c.id, tab: 'timeline' });
+    eventForm(null, { files, entId: c.id });
+    return;
+  }
+  const t = c.k === 'joindre' ? tache(c.id) : nouvelleTache(c.v === 'page' ? ctxTache() : versCible(c.v));
+  if (!t) return;
+  await joindre(t, files, urls);
+  if (c.k === 'joindre' || c.v === 'page') R.openT = t.id;
+  render();
+  toast(c.k === 'joindre' ? `📎 Ajouté à « ${t.titre} »` : `✓ Tâche créée dans ${c.v === 'page' ? 'cette page' : nomCible(c.v)}`);
+  if (R.openT === t.id) montrerTache(t.id, c.v === 'page');
 });
 
 /* ================= Import des actes médicaux (script import-acte.ps1) ================= */
@@ -2033,7 +2601,7 @@ function majInstall() {
       clearTimeout(saveTimer); if (pending) await doSave(); await saving;
       await api('POST', '/api/maj');
       dlg.close();
-      splash(`<h1>⬆️ Mise à jour en cours…</h1><p class="muted">Ne fermez pas la fenêtre noire. Le logiciel redémarre tout seul.</p>`);
+      splash(`<h1>⬆️ Mise à jour en cours…</h1><p class="muted">Le logiciel redémarre tout seul dans quelques secondes.</p>`);
       const cible = Maj.derniere, t0 = Date.now();
       const attendre = async () => {
         const i = await detectApi();

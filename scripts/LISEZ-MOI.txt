@@ -1,5 +1,5 @@
-﻿SUIVI ENTREPRISES - version application (1.1.0)
-=================================================
+﻿SUIVI ENTREPRISES - version application
+=======================================
 
 CONTENU
   SuiviEntreprises.exe  le logiciel (double-clic pour l'ouvrir)
@@ -12,8 +12,12 @@ INSTALLATION
   2. Double-clic sur SuiviEntreprises.exe
      - Si Windows affiche « Windows a protégé votre ordinateur » :
        Informations complémentaires > Exécuter quand même.
-     - Une fenêtre noire s'ouvre : laissez-la ouverte (réduisez-la). La fermer arrête le logiciel.
-     - Le logiciel s'ouvre dans sa propre fenêtre Chrome.
+     - Le logiciel s'ouvre dans sa propre fenêtre Chrome. Il n'y a plus de fenêtre noire :
+       il tourne en arrière-plan, et son icône (un carnet jaune) est près de l'horloge, en bas
+       à droite de l'écran (au besoin, cliquez sur la petite flèche ^ pour la voir).
+     - Clic sur l'icône : rouvre la fenêtre. Clic droit : « Quitter », ou
+       « Lancer au démarrage de Windows » pour ne plus avoir à le lancer.
+     - Vous pouvez fermer la fenêtre du logiciel : il reste prêt (imports de visites, raccourci).
   3. Premier écran : « Récupérer mes données de l'ancienne version »
      > choisissez votre ancien dossier Suivi entreprises (celui avec suivi-entreprises.json).
      Les données ET tous les mails/PDF sont copiés dans le logiciel. L'ancien dossier n'est pas modifié.
@@ -22,6 +26,14 @@ OÙ SONT LES DONNÉES ?
   %LOCALAPPDATA%\SuiviEntreprises\suivi.db   (sur ce PC uniquement, rien sur internet)
   Sauvegarde automatique chaque jour dans %LOCALAPPDATA%\SuiviEntreprises\Sauvegardes (14 jours).
   Réglages > « Télécharger une sauvegarde complète » pour en garder une copie ailleurs.
+  Réglages > « Revenir à une version précédente » : les données de chacun des 90 derniers jours.
+  En cas de souci, les messages du logiciel sont dans %LOCALAPPDATA%\SuiviEntreprises\journal.txt
+
+TÂCHES ET PROJETS
+  « À faire » réunit vos tâches et les relances des entreprises. Créez un projet par sujet
+  (Page Facebook, Formation, Relances dossiers…) avec l'émoticône de votre choix.
+  Dans une tâche : notes, étapes, date, PDF, images, mails, liens et vidéos YouTube.
+  Glissez un fichier ou un lien sur une tâche, un projet ou la page ; Ctrl+V colle une capture d'écran.
 
 IMPORT DE L'ACTE
   Acte ouvert (onglet « Détail de l'acte »), Ctrl+Alt+S (ou double-clic sur lancer-import.bat).

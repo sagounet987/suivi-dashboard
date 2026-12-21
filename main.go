@@ -3,7 +3,10 @@
 // Un seul programme : il démarre un petit serveur accessible UNIQUEMENT depuis ce PC
 // (127.0.0.1), ouvre l'interface dans Chrome et range toutes les données — y compris
 // les mails et PDF déposés — dans une base SQLite (suivi.db).
-// Rien n'est envoyé sur internet.
+// Aucune donnée n'est envoyée sur internet.
+//
+// Pas de fenêtre noire : le programme tourne en arrière-plan, avec une icône dans la zone
+// de notification de Windows (près de l'horloge) pour rouvrir la fenêtre ou quitter.
 package main
 
 import (
@@ -25,6 +28,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -38,10 +42,16 @@ const (
 )
 
 // Version : remplacée à la fabrication par GitHub (étiquette vX.Y.Z).
-var Version = "1.1.0"
+var Version = "1.5.0"
 
 //go:embed web/index.html
 var indexHTML []byte
+
+//go:embed web/icone.ico
+var iconeICO []byte
+
+//go:embed web/icone.png
+var iconePNG []byte
 
 var (
 	db      *sql.DB
@@ -53,18 +63,13 @@ var (
 func main() {
 	defDir := defaultDataDir()
 	flag.StringVar(&dataDir, "data", defDir, "dossier des données")
-	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir le navigateur")
+	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir la fenêtre (démarrage en arrière-plan)")
 	apresMaj := flag.Bool("apres-maj", false, "redémarrage après une mise à jour")
 	flag.Parse()
 	if *apresMaj {
 		*noBrowser = true // la fenêtre est déjà ouverte : elle se recharge toute seule
 	}
 	go cleanupOldExe()
-	initConsole()
-
-	fmt.Println("==============================================")
-	fmt.Println("  Suivi entreprises — version", Version)
-	fmt.Println("==============================================")
 
 	addr := fmt.Sprintf("127.0.0.1:%d", Port)
 	appURL := fmt.Sprintf("http://127.0.0.1:%d/", Port)
@@ -78,7 +83,6 @@ func main() {
 	if err != nil {
 		// Déjà lancé ? On rouvre simplement la fenêtre.
 		if alreadyRunning() {
-			fmt.Println("Suivi entreprises est déjà ouvert : j'affiche la fenêtre.")
 			if !*noBrowser {
 				openBrowser(appURL)
 			}
@@ -91,6 +95,8 @@ func main() {
 	if err := os.MkdirAll(filepath.Join(dataDir, "Sauvegardes"), 0o700); err != nil {
 		fatal("Impossible de créer le dossier des données %s : %v", dataDir, err)
 	}
+	initJournal()
+	log.Println("Suivi entreprises — version", Version)
 	dbPath = filepath.Join(dataDir, "suivi.db")
 	if err := openDB(); err != nil {
 		fatal("Impossible d'ouvrir la base %s : %v", dbPath, err)
@@ -98,8 +104,29 @@ func main() {
 	go dailyBackups()
 	rememberExePath()
 
+	srv := &http.Server{Handler: routes(), ReadHeaderTimeout: 10 * time.Second}
+	log.Println("Démarré. Données :", dbPath, "— accessible uniquement depuis ce PC :", appURL)
+
+	if !*noBrowser {
+		go func() { time.Sleep(400 * time.Millisecond); openBrowser(appURL) }()
+	}
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			fatal("Erreur du serveur : %v", err)
+		}
+	}()
+	// Icône dans la zone de notification (Windows) ; rend la main quand on quitte.
+	interfaceSysteme(func() { openBrowser(appURL) })
+	log.Println("Arrêt.")
+	srv.Close()
+	db.Close()
+}
+
+func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", serveIndex)
+	mux.HandleFunc("/favicon.ico", serveIcone)
+	mux.HandleFunc("/icone.png", serveIcone)
 	mux.HandleFunc("/api/info", apiInfo)
 	mux.HandleFunc("/api/data", apiData)
 	mux.HandleFunc("/api/files", apiFiles)
@@ -107,32 +134,34 @@ func main() {
 	mux.HandleFunc("/api/arrivees", apiArrivees)
 	mux.HandleFunc("/api/arrivees/", apiArrivee)
 	mux.HandleFunc("/api/backup", apiBackup)
+	mux.HandleFunc("/api/historique", apiHistorique)
+	mux.HandleFunc("/api/historique/", apiHistorique)
+	mux.HandleFunc("/api/lien", apiLien)
+	mux.HandleFunc("/api/demarrage", apiDemarrage)
+	mux.HandleFunc("/api/quitter", apiQuitter)
 	mux.HandleFunc("/api/maj", apiMaj)
-
-	srv := &http.Server{Handler: guard(mux), ReadHeaderTimeout: 10 * time.Second}
-
-	fmt.Println()
-	fmt.Println("  ✓ Démarré. Données :", dbPath)
-	fmt.Println("  ✓ Accessible uniquement depuis ce PC :", appURL)
-	fmt.Println()
-	fmt.Println("  Laissez cette fenêtre ouverte (vous pouvez la réduire).")
-	fmt.Println("  La fermer arrête Suivi entreprises.")
-	fmt.Println()
-
-	if !*noBrowser {
-		go func() { time.Sleep(400 * time.Millisecond); openBrowser(appURL) }()
-	}
-	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		fatal("Erreur du serveur : %v", err)
-	}
+	return guard(mux)
 }
 
+// Plus de fenêtre noire : les messages du programme vont dans journal.txt (dossier des données).
+func initJournal() {
+	p := filepath.Join(dataDir, "journal.txt")
+	if st, err := os.Stat(p); err == nil && st.Size() > 1<<20 {
+		os.Remove(p + ".ancien")
+		os.Rename(p, p+".ancien")
+	}
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	log.SetOutput(io.MultiWriter(f, os.Stderr))
+}
+
+// Erreur bloquante : notée dans le journal et affichée dans une boîte de message.
 func fatal(format string, a ...any) {
-	fmt.Println()
-	fmt.Println("  ✗ " + fmt.Sprintf(format, a...))
-	fmt.Println()
-	fmt.Println("  Appuyez sur Entrée pour fermer.")
-	fmt.Scanln()
+	msg := fmt.Sprintf(format, a...)
+	log.Println("ERREUR :", msg)
+	messageErreur(msg)
 	os.Exit(1)
 }
 
@@ -167,6 +196,14 @@ CREATE TABLE IF NOT EXISTS historique (jour TEXT PRIMARY KEY, json TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS fichiers (id TEXT PRIMARY KEY, nom TEXT NOT NULL, taille INTEGER NOT NULL, type TEXT, cree TEXT NOT NULL, contenu BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS arrivees (id TEXT PRIMARY KEY, recu TEXT NOT NULL, json TEXT NOT NULL);
 `)
+	if err != nil {
+		return err
+	}
+	// Numéro de révision des données : évite qu'une fenêtre restée ouverte écrase ce qu'une autre a enregistré.
+	var n int
+	if db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('etat') WHERE name = 'rev'`).Scan(&n); n == 0 {
+		_, err = db.Exec(`ALTER TABLE etat ADD COLUMN rev INTEGER NOT NULL DEFAULT 0`)
+	}
 	return err
 }
 
@@ -229,6 +266,17 @@ func serveIndex(w http.ResponseWriter, r *http.Request) {
 	w.Write(indexHTML)
 }
 
+func serveIcone(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "max-age=3600")
+	if strings.HasSuffix(r.URL.Path, ".png") {
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(iconePNG)
+		return
+	}
+	w.Header().Set("Content-Type", "image/x-icon")
+	w.Write(iconeICO)
+}
+
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(v)
@@ -241,12 +289,21 @@ func fail(w http.ResponseWriter, code int, err error) {
 
 func apiInfo(w http.ResponseWriter, r *http.Request) {
 	var nFich int
-	var taille sql.NullInt64
+	var taille, rev sql.NullInt64
 	db.QueryRow(`SELECT COUNT(*), SUM(taille) FROM fichiers`).Scan(&nFich, &taille)
+	db.QueryRow(`SELECT rev FROM etat WHERE id = 1`).Scan(&rev)
+	var tailleSauv int64
+	sauv, _ := filepath.Glob(filepath.Join(dataDir, "Sauvegardes", "suivi-*.db"))
+	for _, f := range sauv {
+		if st, err := os.Stat(f); err == nil {
+			tailleSauv += st.Size()
+		}
+	}
 	writeJSON(w, map[string]any{
-		"app": "suivi-entreprises", "version": Version,
+		"app": "suivi-entreprises", "version": Version, "rev": rev.Int64,
 		"dossier": dataDir, "base": dbPath, "sauvegardes": filepath.Join(dataDir, "Sauvegardes"),
 		"fichiers": nFich, "tailleFichiers": taille.Int64,
+		"nSauvegardes": len(sauv), "tailleSauvegardes": tailleSauv,
 	})
 }
 
@@ -254,8 +311,10 @@ func apiData(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		var js string
-		err := db.QueryRow(`SELECT json FROM etat WHERE id = 1`).Scan(&js)
+		var rev int64
+		err := db.QueryRow(`SELECT json, rev FROM etat WHERE id = 1`).Scan(&js, &rev)
 		if errors.Is(err, sql.ErrNoRows) {
+			w.Header().Set("X-Rev", "0")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -263,6 +322,7 @@ func apiData(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, err)
 			return
 		}
+		w.Header().Set("X-Rev", strconv.FormatInt(rev, 10))
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		io.WriteString(w, js)
 	case http.MethodPut:
@@ -281,7 +341,18 @@ func apiData(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer tx.Rollback()
-		if _, err = tx.Exec(`INSERT INTO etat(id, json, maj) VALUES(1, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, maj = excluded.maj`, string(body), now()); err == nil {
+		// La fenêtre annonce la révision qu'elle a lue (X-Rev). Si les données ont été enregistrées
+		// entre-temps par une autre fenêtre, on refuse : sinon ses ajouts seraient écrasés.
+		var rev int64
+		tx.QueryRow(`SELECT rev FROM etat WHERE id = 1`).Scan(&rev)
+		if h := r.Header.Get("X-Rev"); h != "" {
+			if lu, err := strconv.ParseInt(h, 10, 64); err != nil || lu != rev {
+				http.Error(w, "données modifiées dans une autre fenêtre", http.StatusConflict)
+				return
+			}
+		}
+		rev++
+		if _, err = tx.Exec(`INSERT INTO etat(id, json, maj, rev) VALUES(1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, maj = excluded.maj, rev = excluded.rev`, string(body), now(), rev); err == nil {
 			// une copie des données (sans les fichiers) par jour, conservée 90 jours
 			_, err = tx.Exec(`INSERT INTO historique(jour, json) VALUES(?, ?) ON CONFLICT(jour) DO UPDATE SET json = excluded.json`, time.Now().Format("2006-01-02"), string(body))
 		}
@@ -295,10 +366,77 @@ func apiData(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, err)
 			return
 		}
-		writeJSON(w, map[string]any{"ok": true})
+		writeJSON(w, map[string]any{"ok": true, "rev": rev})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
+}
+
+// GET /api/historique → jours disponibles (une copie des données par jour, 90 jours) ;
+// GET /api/historique/2026-01-31 → les données de ce jour-là (sans les fichiers).
+func apiHistorique(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	jour := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/historique"), "/")
+	if jour == "" {
+		rows, err := db.Query(`SELECT jour, LENGTH(json) FROM historique ORDER BY jour DESC`)
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		defer rows.Close()
+		out := []map[string]any{}
+		for rows.Next() {
+			var j string
+			var n int64
+			if rows.Scan(&j, &n) == nil {
+				out = append(out, map[string]any{"jour": j, "taille": n})
+			}
+		}
+		writeJSON(w, out)
+		return
+	}
+	var js string
+	err := db.QueryRow(`SELECT json FROM historique WHERE jour = ?`, jour).Scan(&js)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		fail(w, 500, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	io.WriteString(w, js)
+}
+
+// GET /api/demarrage → {possible, actif} ; PUT /api/demarrage?actif=1 : lancer le logiciel
+// (en arrière-plan) à l'ouverture de la session Windows.
+func apiDemarrage(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPut:
+		if err := reglerDemarrage(r.URL.Query().Get("actif") == "1"); err != nil {
+			fail(w, 500, err)
+			return
+		}
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	writeJSON(w, map[string]any{"possible": demarragePossible, "actif": demarrageActif()})
+}
+
+// POST /api/quitter : arrête le logiciel (comme « Quitter » sur l'icône près de l'horloge).
+func apiQuitter(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+	go func() { time.Sleep(300 * time.Millisecond); quitter() }()
 }
 
 // POST /api/files?nom=… (corps = contenu du fichier) → {id, nom, taille}
@@ -401,7 +539,7 @@ func apiArrivees(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, err)
 			return
 		}
-		fmt.Println("  🩺 Acte reçu", time.Now().Format("15:04:05"))
+		log.Println("Acte reçu")
 		writeJSON(w, map[string]any{"ok": true, "id": id})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -543,7 +681,7 @@ func recupererAnciennesArrivees() {
 		id := "acte-" + time.Now().Format("20060102-150405") + "-" + newID()[:6]
 		if _, err := db.Exec(`INSERT INTO arrivees(id, recu, json) VALUES(?, ?, ?)`, id, now(), string(body)); err == nil {
 			os.Remove(f)
-			fmt.Println("  🩺 Visite récupérée depuis l'ancien dossier :", filepath.Base(f))
+			log.Println("Visite récupérée depuis l'ancien dossier :", filepath.Base(f))
 		}
 	}
 }

@@ -23,13 +23,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Vérifier (tests automatiques)
+        run: go vet ./... && go test ./...
       - name: Compiler pour Windows
         run: |
           V=1.0.0-dev
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; fi
           if [[ -n "${{ inputs.version }}" ]]; then V="${{ inputs.version }}"; fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Version=$V" -o SuiviEntreprises.exe .
+          # -H=windowsgui : pas de fenêtre noire, le logiciel tourne en arrière-plan (icône près de l'horloge)
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=$V" -o SuiviEntreprises.exe .
       - name: Préparer le zip
         run: |
           mkdir paquet

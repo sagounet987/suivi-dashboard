@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -131,13 +132,12 @@ func apiMaj(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true})
 		go func() {
 			time.Sleep(700 * time.Millisecond)
-			fmt.Println("  ⬆️  Mise à jour installée : redémarrage…")
+			log.Println("Mise à jour installée : redémarrage…")
 			// la nouvelle version attend que le port se libère, on peut la lancer avant de quitter
 			cmd := exec.Command(exe, append([]string{"-apres-maj"}, argsSansApresMaj()...)...)
-			cmd.Stdout, cmd.Stderr, cmd.Stdin = os.Stdout, os.Stderr, os.Stdin
 			if err := cmd.Start(); err != nil {
 				// échec : on remet l'ancienne version et on continue comme avant
-				fmt.Println("  ✗ La nouvelle version ne démarre pas, retour à la version", Version, ":", err)
+				log.Println("La nouvelle version ne démarre pas, retour à la version", Version, ":", err)
 				os.Remove(exe)
 				os.Rename(exe+".old", exe)
 				majMu.Lock()
@@ -145,8 +145,7 @@ func apiMaj(w http.ResponseWriter, r *http.Request) {
 				majMu.Unlock()
 				return
 			}
-			db.Close()
-			os.Exit(0)
+			quitter() // retire l'icône, ferme la base et libère le port pour la nouvelle version
 		}()
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
