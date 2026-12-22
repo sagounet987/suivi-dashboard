@@ -98,7 +98,7 @@ func TestCleDeSecours(t *testing.T) {
 // Les deux scripts de l'interface sont bien servis, et rien d'autre du dossier web.
 func TestScripts(t *testing.T) {
 	srv := serveurDeTest(t)
-	for _, f := range []string{"/metiers.js", "/consult.js"} {
+	for _, f := range []string{"/metiers.js", "/blocs.js", "/consult.js"} {
 		if c, b, h := appel(t, srv, "GET", f, "", nil); c != 200 || len(b) < 10000 || !strings.HasPrefix(h.Get("Content-Type"), "text/javascript") {
 			t.Errorf("%s : %d, %d octets, %s", f, c, len(b), h.Get("Content-Type"))
 		}

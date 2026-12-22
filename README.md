@@ -21,6 +21,8 @@ Les seuls échanges avec internet : la vérification des mises à jour (GitHub) 
 - **Ctrl+Alt+S** depuis l'acte médical : en début de visite, le salarié s'ouvre avec son poste ; en fin de visite, l'import de l'aménagement est proposé.
 - **Trame de visite** composée d'après les risques du poste, à copier dans le logiciel médical, et gardée dans le dossier.
 - **Bibliothèque des métiers** (`web/metiers.js`) : tâches, risques, critères de surveillance renforcée (arrêté n° 126 CM, Polynésie française), questions à poser, conseils au salarié et actions de l'employeur (libellés des thésaurus Présanse).
+- **Blocs d'examen par risque** (`web/blocs.js`) : ce qu'on demande, ce qu'on regarde, ce qu'on fait si c'est anormal, qui orienter et quand, examens à prévoir, tableaux de maladies professionnelles polynésiens, sources. L'essentiel s'affiche d'abord, une réponse anormale ouvre le reste. Tout se modifie dans l'app. Rédigés et recontrôlés avec une IA (Claude) à partir des sources citées : ce sont des repères, le médecin garde la décision.
+- **Questionnaire papier** d'une page pour la salle d'attente, sans rien d'enregistré.
 - **Dossiers chiffrés** (AES-256-GCM) dans la base ; clé protégée par la session Windows, avec une clé de secours à garder ailleurs. Ils ne sont ni dans l'export `.json` ni dans l'historique quotidien. Les aménagements et la timeline, eux, ne sont pas chiffrés.
 
 ## Sans fenêtre noire
@@ -51,6 +53,7 @@ Envoyer une étiquette `vX.Y.Z` (par ex. `git tag v1.2.0 && git push origin v1.2
 | `web/index.html` | L'interface (aussi utilisable seule dans Chrome, en mode « dossier ») |
 | `web/consult.js` | Consultation, salariés, fiches de poste, import de la liste |
 | `web/metiers.js` | Bibliothèque des métiers et des risques |
+| `web/blocs.js` | Blocs d'examen par risque, examens à prévoir, questionnaire papier |
 | `web/icone.ico`, `rsrc_windows_amd64.syso` | L'icône du logiciel (refaite par `outils/icone.js` à partir d'un émoticône) |
 | `scripts/import-acte.ps1` | Lit la fenêtre « Acte médical » du logiciel médical et envoie la visite à l'outil |
 | `scripts/lancer-import.bat` | Lance le script par double-clic / raccourci clavier |

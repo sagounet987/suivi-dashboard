@@ -17,23 +17,9 @@ const Consult = (() => {
   const VIDE = Object.fromEntries(CH.map(([k]) => [k, '']));
   const QUEST = [['atmp', 'AT/MP récent', '0'], ['diff', 'Difficultés au travail', '0'], ['sf', 'SF', '0'], ['rel', 'Relations collègues', 'bonne'], ['atcd', 'Atcd & ttt', 'cf dossier médical'], ['evts', 'Evts de santé depuis la dernière VM', 'RAS'], ['tabac', 'Tabagisme', ''], ['audio', 'Audiogramme', 'NC'], ['som', 'Sommeil', "dort bien, pas d'endormissement diurne"]];
   const REPRIS = ['tabac', 'som', 'atcd'];   // repris d'une visite à l'autre ; l'examen, lui, ne l'est jamais
-  /* de : risques qui cochent le bloc ; sur : poste de sécurité (neuro + vigilance) ; av : 1 seuils VL, 2 seuils PL ; « * » : ligne d'examen */
-  const BLOCS = [
-    { id: 'caces', l: 'CACES', de: 'ENG', sur: 1, av: 1, inv: 'ENG', rap: "Seuils du permis léger repris par analogie : l'arrêté du 30/06/2026 ne couvre pas les engins." },
-    { id: 'hauteur', l: 'Hauteur', de: 'CHU', sur: 1, inv: 'CHU' },
-    { id: 'vl', l: 'VL', de: 'VLR', sur: 1, av: 1, perm: 1, inv: 'VLR', rap: 'Champ visuel : au moins 50° à gauche et à droite, 20° en haut et en bas, sans défaut dans les 20° centraux. Taxi, ambulance, transport de personnes : prendre les seuils PL.' },
-    { id: 'pl', l: 'PL', de: 'PLR BUS', sur: 1, av: 2, perm: 1, inv: 'PLR', rap: 'Champ visuel : au moins 70° à gauche et à droite, 30° en haut et en bas, sans défaut dans les 30° centraux. Lunettes : moins de 8 dioptries.' },
-    { id: 'cap', l: 'Capitaine classe I', v: 1, t: ["*Acuité visuelle de loin >= 7/10e à l'oeil le plus faible, acuité de près Parinaud 2, champ visuel binoculaire normal", '*Audition, plus mauvaise oreille, entrée : 500 et 1000 Hz <= 25 dB, 2000 Hz <= 30 dB, 4000 Hz <= 40 dB', '*Audition, cours de carrière : 500 et 1000 Hz <= 30 dB, 2000 Hz <= 35 dB, 4000 Hz <= 50 dB', "*Reste de l'aptitude: cf certificat médical des gens de mer => Ras"] },
-    { id: 'mar', l: 'Marin classe II', v: 1, t: ["*Acuité visuelle de loin >= 4/10e à l'oeil le plus faible (>= 1/10e sans correction), acuité de près Parinaud 3, champ visuel binoculaire normal", '*Audition (500, 1000, 2000 et 3000 Hz) : meilleure oreille <= 30 dB, plus mauvaise oreille <= 40 dB'] },
-    { id: 'bois', l: 'Bois', de: 'BOI', inv: 'BOI', t: ['nez bouché G/D: 0', 'écoulement mucopurulent G/D: 0', 'anosmie: 0', 'epistaxis: 0', 'douleur face unilatérale: 0', 'EFR:'], rap: "Nasofibroscopie tous les 2 ans à partir de 30 ans après le début, si plus de 12 mois cumulés d'usinage (repère métropole)." },
-    { id: 'resp', l: 'Silice, poussières, fumées', de: 'SIL FUM FER MED AMI', t: ["port d'EPI, pas de toux, pas de dysphonie"], rap: 'Silice, exposition forte : radio à partir de 10 ans puis tous les 2 ans, créatininémie à partir de 20 ans puis tous les 4 ans (repère métropole).' },
-    { id: 'bruit', l: 'Bruit', de: 'BRU', inv: 'BRU', rap: 'Perte légère 21-40 dB, moyenne 41-70 dB (avis), sévère 71-90 dB, profonde > 90 dB.' },
-    { id: 'vib', l: 'Vibrations', de: 'VMS VCE', inv: 'VMS', t: ['pas de canal carpien, pas de réveil la nuit, pas de sd de Raynaud'] },
-    { id: 'char', l: 'Charges lourdes', de: 'MAN', inv: 'MAN', t: ['atcd de TMS: 0, pas de douleur résiduelle'] },
-    { id: 'asth', l: 'Asthme pro, coiffeur', de: '', t: ['toux, dyspnée, sifflements au travail: 0', 'irritation ORL ou oculaire au travail: 0', 'variation des symptômes travail / repos: 0', 'dermatite mains, avant-bras, visage ou cou: 0'] },
-    { id: 'solv', l: 'Solvants', de: 'HYD', t: ["pas de tb de l'humeur"] },
-    { id: 'aes', l: 'AES', de: 'SOI LAB', t: ['vaccin hépatite B à jour'] }];
-  BLOCS.forEach(b => { b.de = (b.de || '').split(' ').filter(Boolean); });
+  /* Blocs d'examen : ceux de blocs.js, remplacés par la version de l'utilisateur s'il les a modifiés (S.settings.blocs) */
+  const blocs = () => { const m = S.settings.blocs || {}; return [...BLOCS.map(b => m[b.id] ? { ...b, ...m[b.id], perso: true } : b), ...Object.values(m).filter(b => b.neuf)].filter(b => !b.retire); };
+  const bloc = id => blocs().find(b => b.id === id);
 
   /* ---------- Fiches de poste ---------- */
   const poste = id => S.postes.find(x => x.id === id) || null;
@@ -158,41 +144,62 @@ const Consult = (() => {
   function commencer(id, type = '') {
     const f = D.get(id), q = { bien: '', stress: '', concl: '' }; QUEST.forEach(([k, , d]) => { q[k] = d; });
     const rep = REPRIS.filter(k => f.q?.[k] && f.q[k] !== q[k]); rep.forEach(k => { q[k] = f.q[k]; });
-    C = { dos: id, type, emb: /embauche/i.test(type), q, rep, sal: { contrat: f.contrat || '', depuis: depuisTxt(f.embauche), chantier: f.chantier || '', exp: '' }, man: {}, cons: [], tab: 'trame', libre: null, cop: '', exam: '', edit: false, det: false, tout: false };
-    chargerPoste(f.ec);
+    C = { dos: id, type, emb: /embauche/i.test(type), q, rep, sal: { contrat: f.contrat || '', depuis: depuisTxt(f.embauche), chantier: f.chantier || '', exp: '' }, man: {}, pos: {}, neg: {}, m: { taille: f.taille || '' }, presc: [], ouvert: {}, complet: {}, cons: [], tab: 'trame', libre: null, cop: '', exam: '', edit: false, det: false, tout: false };
+    const au = dernier(f, 'audio'); chargerPoste(f.ec); if (au?.f) C.q.audio = `${au.r} (${fmt(au.f)})`;
   }
   function chargerPoste(ec) {
     const x = poste(D.get(C.dos).posteId), l = lire(x); C.pid = x?.id || ''; C.mod = !!(x?.mod || x?.conf || x?.p);
     C.p = { ...l.p, ...(ec?.p || {}) }; C.risques = ec?.risques ? [...ec.risques] : l.risques;
-    if (C.risques.includes('BRU') && C.q.audio === 'NC') C.q.audio = '';
+    
   }
-  const actifs = () => { const l = lire(poste(C.pid)); return BLOCS.filter(b => C.man[b.id] ?? (l.blocs.includes(b.id) || b.de.some(r => C.risques.includes(r)))); };
+  /* Affiché d'office : bloc commun, type de visite, risque du poste, modèle de métier ; un clic l'ajoute ou le retire */
+  const auVisite = b => b.quand === 'toujours' || (b.quand === 'embauche' && C.emb) || (b.quand === 'reprise' && /reprise/i.test(C.type));
+  const actifs = () => { const l = lire(poste(C.pid)); return blocs().filter(b => C.man[b.id] ?? (auVisite(b) || l.blocs.includes(b.id) || (b.de || []).some(r => C.risques.includes(r)))); };
   const intitulePoste = () => { const x = poste(C.pid), f = D.get(C.dos); return `${x?.nom || 'Poste'}${f.entId ? ' à ' + entName(f.entId).toUpperCase() : ''}`; };
   const contrat = () => [C.sal.contrat, C.sal.depuis && 'depuis ' + C.sal.depuis].filter(Boolean).join(' ');
-  /* Assemblage : chaque élément une seule fois, le seuil le plus strict l'emporte. e : ligne d'examen */
+  /* Une réponse « oui » (ou un geste anormal) remplace la formule normale. Rien n'est affirmé deux fois. */
+  const cleQ = (b, x) => b.id + '|' + x.q;
+  /* L'essentiel d'abord (p) : le reste vient avec « Tout le bloc », ou tout seul dès qu'une réponse est anormale.
+     Une question déjà posée par un autre bloc affiché (deja) attend aussi. La trame n'affirme que ce qui est affiché. */
+  const touche = b => [...(b.q || []), ...(b.g || [])].some(x => C.pos[cleQ(b, x)]);
+  const entier = b => C.complet[b.id] ?? (!!b.plein || touche(b));
+  function essentiel(b, k) {
+    const l = b[k] || []; if (entier(b)) return l;
+    const ids = l.some(x => x.deja) ? actifs().map(z => z.id) : [];
+    return l.filter(x => (x.p && !(x.deja || []).some(i => ids.includes(i))) || C.neg[cleQ(b, x)]);
+  }
+  const aDire = b => [...essentiel(b, 'q'), ...essentiel(b, 'g')].filter(x => x.demande && !C.neg[cleQ(b, x)] && !C.pos[cleQ(b, x)]);
+  function lignesBloc(b, dits) {
+    const dire = (l) => { const pos = [], neg = [];
+      (l || []).forEach(x => { const p = C.pos[cleQ(b, x)]; if (p) pos.push(x.oui + (p.d ? ' (' + p.d + ')' : '')); else if (x.non && !dits.has(x.non) && (!x.demande || C.neg[cleQ(b, x)])) { dits.add(x.non); neg.push(x.non); } });
+      return [pos.length && pos.join(', ').toUpperCase().slice(0, 1) + pos.join(', ').slice(1), neg.join(', ')].filter(Boolean).join(' ; '); };
+    return { q: dire(essentiel(b, 'q')), g: dire(essentiel(b, 'g')) };
+  }
+  const imc = () => { const p = parseFloat(String(C.m.poids).replace(',', '.')), t = parseFloat(String(C.m.taille).replace(',', '.')); return p > 25 && t > 100 ? Math.round(p / (t / 100) ** 2 * 10) / 10 : 0; };
+  const nb = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
+  /* Seuils visuels du poste : 1 véhicule léger et engins, 2 groupe lourd (arrêté n° 1285 PR du 30/06/2026) */
+  const niveauVision = a => Math.max(0, ...a.map(b => b.av || 0));
+  function vision(a) {
+    const av = niveauVision(a), od = nb(C.m.od), og = nb(C.m.og), bi = nb(C.m.bino), lu = [od !== null && 'OD ' + C.m.od + '/10', og !== null && 'OG ' + C.m.og + '/10', bi !== null && 'binoculaire ' + C.m.bino + '/10'].filter(Boolean).join(', ');
+    let ko = ''; if (av === 1 && bi !== null && bi < 5) ko = 'binoculaire < 5/10, seuil non atteint'; if (av === 2 && od !== null && og !== null && (Math.max(od, og) < 8 || Math.min(od, og) < 1)) ko = 'seuil 8/10 et 1/10 non atteint';
+    return { av, lu, ko };
+  }
+  /* Assemblage : chaque élément une seule fois, le seuil visuel le plus strict l'emporte. e : ligne d'examen */
   function trame() {
-    const a = actifs(), L = [], add = (t, e) => L.push({ t, e: !!e }), p = C.p, q = C.q, sur = a.filter(b => b.sur), av = Math.max(0, ...a.map(b => b.av || 0)), a1 = i => a.some(b => b.id === i), perm = a.some(b => b.perm);
+    const a = actifs(), L = [], add = (t, e) => L.push({ t, e: !!e }), p = C.p, q = C.q, dits = new Set(), v = vision(a), m = C.m;
     add(`Poste (${today().slice(0, 4)}): ${[intitulePoste(), contrat()].filter(Boolean).join(', ')}${C.sal.chantier ? ' - ' + C.sal.chantier : ''}`);
     if (C.sal.exp) add('Expérience: ' + C.sal.exp);
     add('Tâches: ' + p.taches); add('Horaires: ' + p.horaires); add('Deplacement W: ' + p.depl); add('Expo pro: ' + court(C.risques)); add('EPI: ' + p.epi); add("Conduite d'engins: " + p.engins); add('Charges lourdes: ' + p.charges); add('Travail en hauteur: ' + p.hauteur); add('');
     add('AT/MP récent: ' + q.atmp); add('Difficultés rapportées au travail: ' + q.diff); add('SF: ' + q.sf); add(`Bien etre W: ${q.bien}/10`); add('Stress au W: ' + (q.stress === '' ? '' : q.stress + '/10')); add('Relations collègues: ' + q.rel); add('');
-    add('Atcd & ttt: ' + q.atcd); add('Evts de santé depuis la dernière VM: ' + q.evts); add('Tabagisme: ' + q.tabac);
-    if (!av && !a.some(b => b.v)) add('Vision: ras', 1);
-    add('Audiogramme: ' + q.audio); add('Sommeil: ' + q.som);
-    const vig = `pas de ttt hypovigilant, pas de drogues ni d'OH au W${perm ? ", pas d'alcoolisme chronique, pas de tb neuro/psy" : ''}, pas de vertige, syncope, ${a1('hauteur') || perm ? 'malaise vagal à répétition, ' : ''}${a1('hauteur') ? 'HTO symptomatique, ' : ''}epilepsie, SAOS`;
-    if (sur.length) {
-      add(''); add(sur.map((b, i) => i && b.id === 'hauteur' ? 'hauteur' : b.l).join(' + ') + ':');
-      if (av === 1) { add('Acuité visuelle binoculaire >= 5/10e', 1); add('Champ visuel binoculaire horizontal >= 120°, vertical >= 40°', 1); }
-      if (av === 2) { add('Acuité visuelle meilleur oeil >= 8/10e, moins bon oeil >= 1/10e', 1); add('Champ visuel binoculaire horizontal >= 160°, vertical >= 60°', 1); }
-      add(`examen neuro: romberg -, pas d'hypermétrie à l'épreuve doigt nez, pas de tremblement d'action ni d'élargissement du polygone de sustentation${a1('hauteur') ? ', station unipodale bonne' : ''}`, 1); add(vig);
-    } else add(vig);
-    const t = a.filter(b => b.t); if (t.length) add('');
-    t.forEach(b => {
-      const n = b.id === 'resp' ? (C.risques.includes('SIL') ? 'Silice' : 'Poussières, fumées') : b.l;
-      if (b.t.length === 1) add(n + ': ' + b.t[0]); else { add(n + ':'); b.t.forEach(x => add(x.replace(/^\*/, ''), x[0] === '*')); }
-    });
-    add(''); add('Examen clinique compatible avec le poste, absence de TMS', 1);
-    if (C.cons.length) { add(''); add('Conseils donnés: ' + C.cons.join(' ; ')); }
+    add('Atcd & ttt: ' + q.atcd); add('Evts de santé depuis la dernière VM: ' + q.evts); add('Tabagisme: ' + q.tabac); add('Audiogramme: ' + q.audio); add('Sommeil: ' + (a.some(b => (b.q || []).some(x => x.som && C.pos[cleQ(b, x)])) ? q.som.replace(/,?\s*pas d'endormissement diurne/i, '') : q.som));
+    const mes = [m.ta && 'TA ' + m.ta, m.poids && m.poids + ' kg', imc() && 'IMC ' + String(imc()).replace('.', ',')].filter(Boolean).join(', '); if (mes) add(mes);
+    if (v.av && v.ko) add(`Vision: ${v.lu}, ${v.ko}`, 1);   // jamais « seuil atteint » à côté d'une mesure qui dit le contraire
+    else if (v.av) { add(`Vision: ${v.lu ? v.lu + ', ' : ''}${v.av === 1 ? 'acuité binoculaire >= 5/10e, champ visuel >= 120° horizontal et 40° vertical' : 'meilleur oeil >= 8/10e, moins bon >= 1/10e, champ visuel >= 160° horizontal et 60° vertical'}`, 1); }
+    else if (v.lu || !a.some(b => b.vue)) add('Vision: ' + (v.lu || 'ras'), 1);
+    add('');
+    a.forEach(b => { const x = lignesBloc(b, dits); if (x.q) add(`${b.t || b.l}: ${x.q}`); if (x.g) add(`${x.q ? 'Examen ' + (b.t || b.l).replace(/^[A-ZÀ-Ü](?=[a-zà-ÿ])/, c => c.toLowerCase()) : b.t || b.l}: ${x.g}`, 1); });
+    if (C.presc.length) { add(''); add('Prescrit: ' + C.presc.map(k => EXAMENS[k]?.nom || k).join(', ')); }
+    if (C.cons.length) add('Conseils donnés: ' + C.cons.join(' ; '));
     add(''); add('Conclusion: ' + q.concl);
     return L;
   }
@@ -202,6 +209,28 @@ const Consult = (() => {
     const p = C.p, oui = x => x && !/^non\b/i.test(x), sansOui = x => x.replace(/^oui,?\s*/i, ''), r = critereSMR(C.risques), lib = C.risques.map(libelle).join(', ');
     const l = [`${today().slice(0, 4)} ${[intitulePoste(), contrat()].filter(Boolean).join(', ')}`, C.sal.chantier, p.taches + (oui(p.charges) && sansOui(p.charges) ? ', charges ' + sansOui(p.charges) : ''), C.sal.exp, p.horaires, C.risques.length && 'Expo W: ' + court(C.risques), oui(p.depl) && 'déplacements ' + sansOui(p.depl), oui(p.epi) && 'EPI ' + p.epi, oui(p.engins) ? sansOui(p.engins) || "conduite d'engins" : p.engins && "Pas de conduite d'engins"].filter(Boolean).join(' - ');
     return [l, r.length ? `Oui poste SMR (${r.join(' ; ')}) : ${lib}` : `Non poste SMO (aucune exposition SMR)${lib ? ' : ' + lib : ''}`];
+  }
+  /* ---------- Examens complémentaires : prescrits, faits, à refaire ---------- */
+  const dernier = (f, id) => (f.ex || []).filter(x => x.id === id).at(-1);
+  const attendu = x => !!(x.tous || (x.tousSi || []).some(r => C.risques.includes(r)) || (x.age && age(D.get(C.dos).ne) >= x.age));
+  const pasDe = (x, n) => x.paliers ? x.paliers[Math.min(n, x.paliers.length - 1)] : x.mois || 0;   // n : nombre de résultats déjà notés
+  function examensDuPoste() {
+    const f = D.get(C.dos), l = new Map(), faits = id => (f.ex || []).filter(y => y.id === id && y.f).length;
+    actifs().forEach(b => (b.x || []).forEach(x => {
+      const y = l.get(x.id) || l.set(x.id, { id: x.id, blocs: [], cas: [], tous: false, pas: 0, rythme: '' }).get(x.id), at = attendu(x), p = at ? pasDe(x, faits(x.id)) : 0;
+      y.cas.push(x); if (!y.blocs.includes(b.l)) y.blocs.push(b.l);
+      if (at) { if (!y.tous || (p && (!y.pas || p < y.pas))) Object.assign(y, { pour: x.pour, debut: x.debut, rythme: x.rythme }); y.tous = true; if (p && (!y.pas || p < y.pas)) y.pas = p; }
+    }));
+    (f.ex || []).forEach(x => { if (!l.has(x.id)) l.set(x.id, { id: x.id, blocs: [], cas: [], pas: 0 }); });
+    return [...l.values()].map(x => { const d = dernier(f, x.id), du = d?.s || ''; return { ...x, nom: EXAMENS[x.id]?.nom || x.id, d, du, etat: d?.p && !d.f ? 'attente' : d?.f ? (du && du <= today() ? 'refaire' : 'fait') : 'jamais' }; });
+  }
+  function resultatForm(dos, id) {
+    const f = D.get(dos), d = dernier(f, id), nom = EXAMENS[id]?.nom || id, x = C?.dos === dos ? examensDuPoste().find(y => y.id === id) : null, n = (f.ex || []).filter(y => y.id === id && y.f).length;
+    const suivant = de => { const c = (x?.cas || []).filter(attendu).map(y => pasDe(y, n)).filter(Boolean); return c.length ? addMonths(de, Math.min(...c)) : ''; };
+    openDlg(`<h3>${esc(nom)}</h3>${EXAMENS[id]?.lire ? `<div class="acte-info">${esc(EXAMENS[id].lire)}</div>` : ''}<label class="f">Résultat<input name="r" required placeholder="normal, ou ce qui ne l'est pas" autofocus></label><div class="row2"><label class="f">Fait le<input type="date" name="f" required value="${today()}" max="${today()}"></label><label class="f">À refaire le <span class="hint">(facultatif)</span><input type="date" name="s" value="${suivant(today())}"></label></div>${x?.rythme ? `<p class="small muted">${esc(x.rythme)}.</p>` : ''}
+      <div class="actions"><span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Enregistrer</button></div>`,
+      async fd => { f.ex = f.ex || []; const o = { id, f: fd.get('f'), r: fd.get('r').trim() }; if (fd.get('s')) o.s = fd.get('s'); if (d?.p && !d.f) Object.assign(d, o); else f.ex.push(o); f.ex.sort((a, b) => (a.f || a.p) < (b.f || b.p) ? -1 : 1); if (id === 'audio' && C?.dos === dos) C.q.audio = `${o.r} (${fmt(o.f)})`; await envoyer(dos); },
+      form => { let main = false; form.elements.s.oninput = () => { main = true; }; form.elements.f.onchange = () => { if (!main) form.elements.s.value = suivant(form.elements.f.value); }; });
   }
   const memes = (a, b) => [...a].sort().join() === [...b].sort().join();
   function ecarts() {
@@ -220,6 +249,8 @@ const Consult = (() => {
       if (!f.ec.p && !f.ec.risques) x.conf = today();   // vue sans changement : la fiche est confirmée
       save();
     }
+    C.presc.forEach(k => { const d = dernier(f, k); if (!(d?.p && !d.f)) (f.ex = f.ex || []).push({ id: k, p: today() }); });
+    if (nb(C.m.taille)) f.taille = C.m.taille;
     f.contrat = C.sal.contrat; f.chantier = C.sal.chantier; f.q = Object.fromEntries(REPRIS.map(k => [k, C.q[k]]));
     await noter(id, C.type || 'Visite', t);
   }
@@ -227,6 +258,7 @@ const Consult = (() => {
 
   /* ---------- Affichage : consultation ---------- */
   const b = (a, t, c = 'btn sm', d = '') => `<button type="button" class="${c}" data-c="${a}" ${d}>${t}</button>`;
+  const btnC = b;   // « b » est souvent un bloc plus bas
   const badge = s => `<span class="b ${s === 'SMR' ? 'vio' : 'grey'}">${s}</span>`;
   const optModeles = sel => [...new Set(METIERS.map(m => m.sect))].map(g => `<optgroup label="${esc(g)}">${METIERS.filter(m => m.sect === g).map(m => opt(m.id, m.nom, m.id === sel)).join('')}</optgroup>`).join('');
   const ouvert = () => `<div class="card"><h2>🔒 Dossiers à rouvrir</h2><p>${esc(bloque)}.</p><p class="small muted">La clé de secours vous a été donnée lors de l'import de votre liste. Elle est nécessaire après un changement de PC ou une réinstallation de Windows.</p>
@@ -243,11 +275,12 @@ const Consult = (() => {
     return `<div class="cons"><div>${gauche()}</div><div class="droite" id="c-droite">${droite()}</div></div>`;
   }
   function gauche() {
-    const id = C.dos, f = D.get(id), x = poste(C.pid), l = lire(x), v = avant(f), a = actifs(), e = f.entId && ent(f.entId), s = suivi(C.risques);
+    const id = C.dos, f = D.get(id), x = poste(C.pid), l = lire(x), v = avant(f), a = actifs(), tous = blocs(), e = f.entId && ent(f.entId), s = suivi(C.risques);
     const nPoste = x ? [...D.values()].filter(y => y.posteId === x.id).length : 0;
-    const chips = BLOCS.map(k => { const on = a.includes(k); return `<button type="button" class="chip ${on ? 'sel' : ''}" aria-pressed="${on}" data-c="bloc" data-id="${k.id}">${esc(k.l)}</button>`; }).join('');
+    const chip = k => { const on = a.some(z => z.id === k.id); return `<button type="button" class="chip ${on ? 'sel' : ''}" aria-pressed="${on}" data-c="bloc" data-id="${k.id}">${esc(k.l)}</button>`; }, reste = tous.filter(k => !a.some(z => z.id === k.id));
+    const chips = a.map(chip).join(''), autres = [...FAMILLES, ['Vos blocs', tous.filter(k => k.neuf).map(k => k.id)]].map(([t, ids]) => { const l = reste.filter(k => ids.includes(k.id)); return l.length ? `<div class="fam"><span>${esc(t)}</span><div class="chips" style="margin:0">${l.map(chip).join('')}</div></div>` : ''; }).join('');
     const ech = (k, t) => `<div class="ech"><span>${t}</span>${[...Array(11).keys()].map(n => `<button type="button" class="${C.q[k] === n ? 'on' : ''}" data-c="note" data-k="${k}" data-n="${n}" aria-label="${t} ${n} sur 10">${n}</button>`).join('')}</div>`;
-    const raps = a.filter(k => k.rap), cons = conseilsDe(C.risques, l.conseils), consVus = C.tout ? cons : cons.slice(0, 6);
+    const cons = conseilsDe(C.risques, l.conseils), consVus = C.tout ? cons : cons.slice(0, 6);
     return `<div class="card"><h2 class="qui"><span class="grow">${esc(f.nom)}<small>${[f.dn && 'DN ' + esc(f.dn), age(f.ne) && age(f.ne) + ' ans'].filter(Boolean).join(' · ')}</small></span>
         ${C.type ? `<span class="b ${C.emb ? 'vio' : 'grey'}">${esc(C.type)}</span>` : ''}<span class="b ${v ? 'green' : 'grey'}">${v ? 'Déjà vu le ' + fmt(v.d) : 'Première visite ici'}</span></h2>
       <div class="ligne"><b>${esc([e?.nom || 'Entreprise ?', x?.nom || 'Poste ?', contrat()].filter(Boolean).join(' · '))}</b>${b('dossier', 'Son dossier', 'btn sm', `data-id="${id}"`)}${b('det', C.det ? 'Replier' : 'Modifier')}</div>
@@ -263,14 +296,55 @@ const Consult = (() => {
       ${!x ? '<p class="muted">Choisissez l\'entreprise et le poste avec « Modifier », ci-dessus.</p>' : !C.mod ? choixModele(x) : `${questions(l.q, l.note)}
       ${C.edit || !x.conf ? `<div class="row2">${CH.map(([k, t, w]) => `<label class="f ${w ? 'large' : ''}">${t}${w ? `<textarea id="cp-${k}" data-p="${k}" rows="2">${esc(C.p[k])}</textarea>` : `<input id="cp-${k}" data-p="${k}" value="${esc(C.p[k])}">`}</label>`).join('')}</div>` : `<div class="kv">${CH.map(([k, t]) => `<div class="k">${t}</div><div>${esc(C.p[k])}</div>`).join('')}</div>`}`}
       <div id="c-ecart">${ecartHtml()}</div></div>
-    <div class="card"><h2><span class="grow">Blocs par risque</span></h2><div class="chips" style="margin:0">${chips}</div>
-      ${raps.length ? `<div class="bande grise"><b>Rappels, jamais copiés</b>${raps.map(k => `<div><b>${esc(k.l)}</b> : ${esc(k.rap)}</div>`).join('')}</div>` : ''}</div>
+    <div class="card"><h2><span class="grow">Blocs de ce poste</span>${b('blocsTous', C.blocsTous ? 'Replier' : '＋ Ajouter un bloc')}</h2><div class="chips" style="margin:0">${chips}</div>${C.blocsTous ? autres : ''}<p class="small muted" style="margin:10px 0 0">Un seul bouton : c'est normal tant que vous ne cliquez pas. Deux boutons : rien ne s'écrit sans votre clic.</p></div>
+    ${a.filter(k => k.q?.length || k.g?.length).map(carteBloc).join('')}
+    ${carteExamens()}
+    ${carteMesures()}
     <div class="card"><h2>Interrogatoire</h2>${ech('bien', 'Bien-être W')}${ech('stress', 'Stress au W')}
       <div class="row2">${QUEST.map(([k, t]) => `<label class="f ${k === 'som' ? 'large' : ''}">${esc(t)}${C.rep.includes(k) ? ' <span class="repris">repris de la dernière visite</span>' : ''}<input id="cq-${k}" data-q="${k}" value="${esc(C.q[k])}" spellcheck="false"></label>`).join('')}</div>
       <label class="f">Conclusion<textarea id="cq-concl" data-q="concl" rows="2" spellcheck="false">${esc(C.q.concl)}</textarea></label></div>
     ${cons.length ? `<div class="card"><h2><span class="grow">Conseils de prévention</span><span class="small muted" style="font-weight:400">cochés = notés dans la trame</span></h2>
       <div class="conseils">${consVus.map(t => `<label><input type="checkbox" data-conseil="${esc(t)}" ${C.cons.includes(t) ? 'checked' : ''}> ${esc(maj1(t))}</label>`).join('')}</div>${cons.length > 6 ? b('toutCons', C.tout ? 'Réduire' : `Voir les ${cons.length}`) : ''}</div>` : ''}`;
   }
+  /* Un bloc : ce qu'on demande, ce qu'on regarde. « Oui » ou « Anormal » ouvre la conduite à tenir et change la trame. */
+  function rang(b, x, mot) {
+    const k = cleQ(b, x), p = C.pos[k], ch = x.ch || (mot === 'Oui' ? ['Non', 'Oui'] : ['Normal', 'Anormal']);
+    return `<div class="gq ${p ? 'pos' : ''}"><div class="gq-l"><span>${esc(x.q)}${x.c ? `<small>${esc(x.c)}</small>` : ''}</span>${x.demande ? `<button type="button" class="chip ${C.neg[k] ? 'sel' : ''}" aria-pressed="${!!C.neg[k]}" data-c="repNon" data-k="${esc(k)}">${esc(ch[0])}</button>` : ''}<button type="button" class="chip ${p ? 'sel' : ''}" aria-pressed="${!!p}" data-c="rep" data-k="${esc(k)}">${esc(ch[1])}</button></div>${p ? `<input class="fi" id="rp-${idHtml(k)}" data-rep="${esc(k)}" value="${esc(p.d)}" placeholder="${esc(x.ph ? 'Préciser : ' + x.ph : 'Précision pour la trame, facultatif')}" aria-label="Précision : ${esc(x.q)}" spellcheck="false">${x.alors ? `<div class="alors">→ ${esc(x.alors)}</div>` : ''}` : ''}</div>`;
+  }
+  const idHtml = k => k.replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 60);
+  function carteBloc(b) {
+    const n = [...(b.q || []), ...(b.g || [])].filter(x => C.pos[cleQ(b, x)]).length, ferme = C.ouvert[b.id] === false, plus = (b.q || []).length + (b.g || []).length - essentiel(b, 'q').length - essentiel(b, 'g').length;
+    return `<div class="card bloc"><h2><button type="button" class="bloc-t grow" aria-expanded="${!ferme}" data-c="plier" data-id="${b.id}">${ferme ? '▸' : '▾'} ${esc(b.l)}</button>${n ? `<span class="b red">${n} anormal${n > 1 ? 's' : ''}</span>` : ''}${btnC('blocMod', 'Modifier', 'btn sm ghost', `data-id="${b.id}"`)}</h2>
+      ${ferme ? '' : `${b.idee ? `<p class="idee">${esc(b.idee)}</p>` : ''}${essentiel(b, 'q').map(x => rang(b, x, 'Oui')).join('')}${essentiel(b, 'g').length ? `<div class="gq-t">À l'examen</div>${essentiel(b, 'g').map(x => rang(b, x, 'Anormal')).join('')}` : ''}<div class="bas-bloc">${aDire(b).length > 1 ? btnC('toutNon', 'Tout demandé, rien à signaler', 'btn sm', `data-id="${b.id}"`) : ''}${plus > 0 ? btnC('complet', `Tout le bloc (+${plus})`, 'btn sm', `data-id="${b.id}"`) : entier(b) && [...(b.q || []), ...(b.g || [])].some(x => !x.p) ? btnC('complet', "L'essentiel seulement", 'btn sm', `data-id="${b.id}"`) : ''}</div>${reperes(b)}`}</div>`;
+  }
+  /* Repères : un point par ligne, l'essentiel en gras devant */
+  const li = (t, l) => l?.length ? `<div class="k">${t}</div><div>${l.map(x => `<div class="rp">${x}</div>`).join('')}</div>` : '';
+  const phrase = l => l.filter(Boolean).map(t => maj1(esc(t)).replace(/\.$/, '')).join('. ');
+  const reperes = (b, ouvert) => {
+    const h = li('Orienter', (b.o || []).map(x => `<b>${esc(x.si)}</b><br>${esc(x.faire)}${x.quand ? ` <i>${esc(x.quand)}</i>` : ''}`)) + li('Aptitude', (b.apt || []).map(esc))
+      + li('Tableaux de MP (Polynésie)', (b.mp || []).map(x => `<b>${esc(x[0])}</b> ${esc(x[1])}${x[2] ? ` <i>${esc(x[2])}</i>` : ''}`))
+      + li('Examens', (b.x || []).map(x => `<b>${esc(EXAMENS[x.id]?.nom || x.id)}</b>${x.statut === 'pf' ? ' (obligation en Polynésie)' : x.statut === 'faible' ? ' (usage, preuve faible)' : ''}<br>${phrase([x.pour, x.debut, x.rythme])}`))
+      + li('À lui dire, à faire faire', (b.prev || []).map(esc)) + li('Inutile', (b.stop || []).map(esc))
+      + li('Sources', (b.src || []).map(x => /^https:/.test(x[1] || '') ? `<a href="${esc(x[1])}" target="_blank" rel="noreferrer">${esc(x[0])}</a>` : esc(x[0])));
+    return h ? `<details class="reperes" ${ouvert ? 'open' : ''}><summary>Repères : orienter, aptitude, MP, conseils, sources</summary><div class="kv">${h}</div></details>` : '';
+  };
+  function carteExamens() {
+    const l = examensDuPoste(); if (!l.length) return '';
+    const mot = { attente: x => `prescrit le ${fmt(x.d.p)}, résultat ?`, fait: x => `fait le ${fmt(x.d.f)} : ${x.d.r}${x.du ? `, à refaire le ${fmt(x.du)}` : ''}`, refaire: x => `fait le ${fmt(x.d.f)} : ${x.d.r}, à refaire`, jamais: x => x.tous ? 'à prévoir' : '' };
+    const btns = x => `${x.etat === 'attente' ? '' : `<button type="button" class="chip ${C.presc.includes(x.id) ? 'sel' : ''}" aria-pressed="${C.presc.includes(x.id)}" data-c="presc" data-id="${x.id}">${C.presc.includes(x.id) ? 'Prescrit' : 'Prescrire'}</button>`}<button type="button" class="chip" data-c="resultat" data-id="${x.id}">Résultat</button>`;
+    const lig = (x, t) => `<div class="gq"><div class="gq-l"><span>${esc(x.nom)} ${mot[x.etat](x) ? `<span class="b ${x.etat === 'fait' ? 'green' : 'amber'}">${esc(mot[x.etat](x))}</span>` : ''}${t ? `<small>${esc(t)}</small>` : ''}</span>${btns(x)}</div></div>`;
+    const haut = l.filter(x => x.tous || x.d || C.presc.includes(x.id)), bas = l.filter(x => !haut.includes(x));
+    return `<div class="card"><h2><span class="grow">Examens</span></h2>${haut.map(x => lig(x, x.tous ? [x.debut, x.rythme].filter(Boolean).join('. ') : x.blocs.join(', '))).join('') || '<p class="muted" style="margin:0">Aucun examen systématique pour ce poste.</p>'}
+      ${bas.length ? `<details class="reperes"><summary>Selon ce que vous trouvez (${bas.length})</summary>${bas.map(x => lig(x, x.cas.map(y => y.pour).join(' · '))).join('')}</details>` : ''}
+      <p class="small muted" style="margin:8px 0 0">Prescrit par vous et fait ailleurs : à la charge de l'employeur, sans lui dire lequel (A. 4623-24).</p></div>`;
+  }
+  function carteMesures() {
+    const a = actifs(), v = vision(a), i = imc(), ch = (k, t, ph) => `<label class="f">${t}<input id="cm-${k}" data-m="${k}" inputmode="decimal" value="${esc(C.m[k])}" placeholder="${ph || ''}"></label>`;
+    return `<div class="card"><h2>Mesures</h2><div class="mes">${ch('ta', 'Tension', '128/82')}${ch('poids', 'Poids, kg')}${ch('taille', 'Taille, cm')}${ch('od', 'Vision OD /10')}${ch('og', 'Vision OG /10')}${ch('bino', 'Binoculaire /10')}</div><div id="c-mes">${mesHtml(i, v)}</div></div>`;
+  }
+  const niveauTa = () => { const t = String(C.m.ta || '').replace(/,/g, '.').match(/^\s*(\d+(?:\.\d)?)[\s/\-]+(\d+(?:\.\d)?)/); if (!t) return ''; let s = +t[1], d = +t[2]; if (s < 30) s *= 10; if (d < 20) d *= 10; return s >= 180 || d >= 110 ? 'ta2' : s >= 140 || d >= 90 ? 'ta' : ''; };   // 145/92 ou 14/9
+  const mesHtml = (i, v) => [MESURES[niveauTa()], i >= 30 && MESURES.imc.replace('{imc}', String(i).replace('.', ',')), v.ko && `Vision : ${v.ko}. ${MESURES.vision}`].filter(Boolean).map(t => `<div class="bande orange">${esc(t)}</div>`).join('');
+  const mesMaj = () => { if ($('#c-mes')) $('#c-mes').innerHTML = mesHtml(imc(), vision(actifs())); };
   const questions = (q, note) => q.length || note ? `<div class="bande grise">${q.length ? '<b>À demander pour finir la fiche</b>' : ''}${q.map(k => `<div class="oui"><span>${esc(k[0])}</span>${b('oui', 'Oui', 'btn sm', `data-k="${esc(k[0])}"`)}${b('non', 'Non', 'btn sm', `data-k="${esc(k[0])}"`)}</div>`).join('')}${note ? `<div class="small" style="margin-top:6px">${esc(note)}</div>` : ''}</div>` : '';
   const choixModele = x => `<p>« ${esc(x.nom)} » ne dit pas le métier. Choisissez le modèle le plus proche, une seule fois pour cette entreprise :</p><label class="f">Modèle<select id="c-modele" data-id="${x.id}"><option value="">Choisir…</option>${optModeles('')}</select></label>${b('ficheVide', 'Remplir une fiche vide', 'btn', `data-id="${x.id}"`)}`;
   function ecartHtml() {
@@ -291,10 +365,12 @@ const Consult = (() => {
     const onglets = [['trame', 'Trame'], ['risques', `Risques à cocher (${C.risques.length})`], ...(C.emb ? [['synth', 'Synthèse']] : [])];
     let c = '';
     if (C.tab === 'trame') {
-      const quoi = ['vision', a.some(k => k.sur) && 'neuro', 'clinique, TMS'].filter(Boolean).join(', '), al = [];
+      const quoi = ['vision', ...a.filter(k => essentiel(k, 'g').length).map(k => (k.t || k.l).toLowerCase())].join(', '), al = [], ex = examensDuPoste().filter(x => (x.etat === 'refaire' || (x.etat === 'jamais' && x.tous)) && !C.presc.includes(x.id)), att = examensDuPoste().filter(x => x.etat === 'attente');
+      if (att.length) al.push(`<li><span>Résultat attendu : ${esc(att.map(x => x.nom.toLowerCase()).join(', '))}</span></li>`);
+      if (ex.length) al.push(`<li><span>Examens à prévoir : ${esc(ex.map(x => x.nom.toLowerCase()).join(', '))}</span></li>`);
       a.forEach(k => { if (k.inv && !k.de.some(z => C.risques.includes(z))) al.push(`<li><span>Bloc ${esc(k.l)} coché, risque non déclaré</span>${b('ajRisque', 'Ajouter le risque', 'btn sm', `data-k="${k.inv}"`)}</li>`); });
-      if (a.some(k => k.id === 'caces') && /^non/i.test(C.p.engins)) al.push("<li><span>CACES coché, mais « Conduite d'engins » est à non</span></li>");
-      const vides = [C.q.bien === '' && 'bien-être', C.q.stress === '' && 'stress', !C.q.tabac && 'tabagisme', !C.q.audio && 'audiogramme', !C.sal.contrat && 'contrat', !C.p.horaires && 'horaires'].filter(Boolean);
+      if (a.some(k => k.id === 'engins') && /^non/i.test(C.p.engins)) al.push("<li><span>Bloc engins ouvert, mais « Conduite d'engins » est à non</span></li>");
+      const vides = [C.q.bien === '' && 'bien-être', C.q.stress === '' && 'stress', !C.q.tabac && 'tabagisme', !C.m.ta && 'tension', !C.sal.contrat && 'contrat', !C.p.horaires && 'horaires'].filter(Boolean);
       if (vides.length) al.push(`<li><span class="muted">Encore vide : ${vides.join(', ')}</span></li>`);
       c = (C.libre !== null ? `<textarea class="txt" id="c-libre" spellcheck="false" aria-label="Trame retouchée">${esc(C.libre)}</textarea><p class="small muted">Texte retouché : la colonne de gauche ne le modifie plus. ${b('auto', 'Revenir au texte automatique')}</p>`
         : `<div class="txt" id="c-trame" tabindex="0">${L.map(l => l.e ? `<i class="${ok ? 'ok' : ''}">${esc(l.t)}</i>` : esc(l.t)).join('\n')}</div>`)
@@ -341,6 +417,7 @@ const Consult = (() => {
         ${b('visite', '🩺 Nouvelle visite', 'btn pri', `data-id="${R.dos}"`)}${b('modSal', 'Modifier', 'btn', `data-id="${R.dos}"`)}</div>
       <div class="card"><div class="kv">${k('Entreprise', f.entId ? `<button type="button" class="link" data-act="ent" data-id="${f.entId}">${esc(entName(f.entId))}</button>` : '')}${k('Poste', x ? `<button type="button" class="link" data-c="poste" data-id="${x.id}">${esc(x.nom)}</button> ${lire(x).mod || x.conf ? badge(suivi(lire(x).risques)) : ''}` : '')}${k('Déclaré', f.cat && badge(f.cat))}${k('Contrat', esc([f.contrat, f.embauche && 'depuis ' + depuisTxt(f.embauche)].filter(Boolean).join(' ')))}${k('Nom de naissance', esc(f.nais || ''))}</div></div>
       ${amenagements(R.dos).map(a => `<div class="card"><h2><span class="grow">🛠️ Aménagement</span><span class="b ${ETATS[a.etat]?.c || 'grey'}">${ETATS[a.etat]?.l || ''}</span><button type="button" class="btn sm" data-act="openAm" data-id="${a.id}">Ouvrir</button></h2>${esc(a.amenagement)}<div class="small muted">Préconisé le ${fmt(a.debut)}${a.prochaine ? ', à vérifier le ' + fmt(a.prochaine) : ''}</div></div>`).join('')}
+      ${f.ex?.length ? `<div class="card"><h2>Examens</h2>${f.ex.slice().reverse().map(x => `<div class="gq"><div class="gq-l"><span>${esc(EXAMENS[x.id]?.nom || x.id)}<small>${x.f ? `${fmt(x.f)} : ${esc(x.r)}` : `prescrit le ${fmt(x.p)}`}</small></span>${x.f ? '' : `<button type="button" class="chip" data-c="resultat" data-id="${x.id}">Résultat</button>`}</div></div>`).join('')}</div>` : ''}
       <div class="card"><h2>Visites</h2>${!l ? '<p class="muted">Lecture…</p>' : l.length ? l.slice().reverse().map((v, i) => `<details class="visite" ${i ? '' : 'open'}><summary>${fmt(v.d)}${v.t ? ' · ' + esc(v.t) : ''}</summary><pre>${esc(v.tr || 'Pas de trame.')}</pre></details>`).join('') : '<p class="muted">Aucune visite enregistrée ici.</p>'}</div>`;
   }
   function salForm(id) {
@@ -363,6 +440,7 @@ const Consult = (() => {
   function pagePostes() {
     const n = compter(), q = norm(F.pos.q).split(/\s+/).filter(Boolean), k = F.pos.f;
     if (k === 'modeles') return entetePostes() + pageModeles();
+    if (k === 'blocs') return entetePostes() + pageBlocs();
     let l = S.postes.map(x => { const r = lire(x); return { x, r, c: n(x.id), s: r.mod || x.conf ? suivi(r.risques) : '' }; });
     const ecart = y => y.s && y.c[y.s === 'SMR' ? 'SMO' : 'SMR'] > 0;
     l = l.filter(y => (k === 'tous' || (k === 'aconf' ? !y.x.conf && y.s : k === 'conf' ? y.x.conf : k === 'sans' ? !y.s : ecart(y))) && (!q.length || (t => q.every(m => t.includes(m)))(norm(y.x.nom + ' ' + entName(y.x.entId) + ' ' + (y.r.mod?.nom || ''))))).sort((a, b) => b.c.n - a.c.n || a.x.nom.localeCompare(b.x.nom, 'fr'));
@@ -370,7 +448,7 @@ const Consult = (() => {
   }
   const entetePostes = () => `<div class="head"><div class="grow"><h1>Fiches de poste</h1><div class="sub">${S.postes.length.toLocaleString('fr-FR')} fiches, une par entreprise et par poste. Aucune donnée de santé ni nom de salarié.</div></div></div>
     <input class="fi" id="f-pos" data-filtre="pos" value="${esc(F.pos.q)}" placeholder="Poste, métier ou entreprise" aria-label="Chercher une fiche">
-    <div class="chips" style="margin:10px 0">${filtre('pos', 'tous', 'Toutes')}${filtre('pos', 'aconf', 'À confirmer')}${filtre('pos', 'conf', 'Confirmées')}${filtre('pos', 'ecart', 'Écart SMR / SMO')}${filtre('pos', 'sans', 'Métier à préciser')}${filtre('pos', 'modeles', `📚 ${METIERS.length} modèles`)}</div>`;
+    <div class="chips" style="margin:10px 0">${filtre('pos', 'tous', 'Toutes')}${filtre('pos', 'aconf', 'À confirmer')}${filtre('pos', 'conf', 'Confirmées')}${filtre('pos', 'ecart', 'Écart SMR / SMO')}${filtre('pos', 'sans', 'Métier à préciser')}${filtre('pos', 'modeles', `📚 ${METIERS.length} modèles`)}${filtre('pos', 'blocs', `🩺 Blocs d'examen`)}</div>`;
   function pageModeles() {
     const q = norm(F.pos.q).split(/\s+/).filter(Boolean), l = METIERS.filter(m => q.every(x => norm(m.nom + ' ' + m.sect).includes(x)));
     return `<div class="card">${[...new Set(l.map(m => m.sect))].map(g => `<div class="sec" style="margin-top:10px">${esc(g)}</div>${l.filter(m => m.sect === g).map(m => `<details class="modele"><summary><b>${esc(m.nom)}</b>${badge(suivi(m.risques))}<span class="small muted">${esc(court(m.risques))}</span></summary>${contenuPoste({ p: { ...VIDE, ...m.p }, risques: m.risques, q: m.q, note: m.note, conseils: m.conseils })}${m.ref ? `<p class="small muted">Thésaurus Présanse : ordonnance n° ${m.ref[0]}, expositions (MEEP) n° ${m.ref[1]}, tâches (METAP) n° ${m.ref[2]}. Métier identique ou le plus proche.</p>` : ''}</details>`).join('')}`).join('') || '<div class="empty">Aucun modèle.</div>'}</div>`;
@@ -489,12 +567,47 @@ const Consult = (() => {
       }, form => form.querySelectorAll('[data-mois]').forEach(x => { x.onclick = () => { form.prochaine.value = addMonths(today(), +x.dataset.mois); }; }));
   }
 
+  /* ---------- Questionnaire papier : une page, sans aucun nom imprimé ---------- */
+  function imprimerPapier() {
+    const d = document.createElement('div'); d.id = 'papier';
+    d.innerHTML = `<h1>${esc(PAPIER.titre)}</h1><p class="p-intro">${esc(PAPIER.intro)}</p><p class="p-nom">Nom et prénom : <i></i> Date : <i class="court"></i> Poste : <i></i></p>${PAPIER.parties.map(p => `<section><h2>${esc(p.titre)}</h2>${p.aide ? `<p>${esc(p.aide)}</p>` : ''}${p.questions.map(q => `<div class="p-q"><span>${esc(q[0])}</span><span class="p-r">${q[1].map(x => `<label><b></b>${esc(x)}</label>`).join(' ')}</span></div>`).join('')}</section>`).join('')}<p class="p-autre">${esc(PAPIER.autre)} <i></i></p><p class="p-bas">${esc(PAPIER.bas)}</p>`;
+    document.body.append(d); document.body.classList.add('impr-papier'); print(); document.body.classList.remove('impr-papier'); d.remove();
+  }
+  const pageLire = () => `<details class="card bloc-p"><summary><b>📄 Questionnaire papier</b><span class="small muted">à remplir en salle d'attente, embauche et SMR</span></summary><p class="idee">${esc(PAPIER.usage)}</p><div class="kv">${PAPIER.lire.map(x => `<div class="k">${esc(x[0])}</div><div>${esc(x[1])}</div>`).join('')}</div><p>${b('papier', '🖨️ Imprimer la page', 'btn pri')}</p></details>`;
+
+  /* ---------- Blocs d'examen : lecture et modification ---------- */
+  function pageBlocs() {
+    const retires = BLOCS.filter(z => S.settings.blocs?.[z.id]?.retire);
+    return `<div class="chips" style="margin:0 0 12px">${b('blocMod', '＋ Nouveau bloc', 'btn')}${retires.map(z => b('blocRet', 'Remettre ' + esc(z.l), 'btn', `data-id="${z.id}"`)).join('')}</div>${pageLire()}${blocs().map(z => `<details class="card bloc-p"><summary><b>${esc(z.l)}</b>${z.perso || z.neuf ? '<span class="b vio">modifié par vous</span>' : ''}<span class="small muted">${esc(court(z.de || []))}</span></summary>
+      <p class="idee">${esc(z.idee || '')}</p>${tabBloc('Questions', z.q)}${tabBloc("À l'examen", z.g)}${reperes(z, true)}${b('blocMod', 'Modifier ce bloc', 'btn', `data-id="${z.id}"`)}</details>`).join('')}`;
+  }
+  const tabBloc = (t, l) => l?.length ? `<div class="tab-c" style="padding:0"><table><thead><tr><th style="width:38%">${t}</th><th>Normal, dans la trame</th><th>Si anormal</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(x.q)}${x.c ? `<div class="small muted">${esc(x.c)}</div>` : ''}</td><td>${esc(x.non)}</td><td>${esc(x.alors || '')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  function blocForm(id) {
+    const z = id ? bloc(id) : { l: '', de: [], q: [], g: [] }, base = BLOCS.some(x => x.id === id), lig = (k, x = { p: 1 }, i = '') => `<div class="edl" data-l="${k}" data-i="${i}">${[['q', k === 'g' ? 'Geste' : 'Question'], ['non', 'Texte si normal'], ['oui', 'Texte si anormal'], ['alors', 'Que faire si anormal']].map(([c, t]) => `<textarea data-e="${c}" rows="2" placeholder="${t}" aria-label="${t}">${esc(x[c])}</textarea>`).join('')}<button type="button" class="t-x" data-sup aria-label="Retirer cette ligne">×</button><label class="small muted"><input type="checkbox" data-p ${x.p || z.plein ? 'checked' : ''}> montrer d'abord</label></div>`;
+    openDlg(`<h3>${id ? 'Modifier le bloc' : 'Nouveau bloc'}</h3><label class="f">Nom<input name="l" required value="${esc(z.l)}"></label><label class="f">S'affiche si le poste a un de ces risques <span class="hint">(Ctrl+clic pour plusieurs ; aucun : à cocher à la main)</span><select name="de" multiple size="6">${Object.keys(RISQUES).map(k => opt(k, libelle(k), z.de?.includes(k))).join('')}</select></label>
+      <div class="f">Questions</div><div data-z="q">${(z.q || []).map((x, i) => lig('q', x, i)).join('')}</div><button type="button" class="btn sm" data-aj="q">＋ Question</button>
+      <div class="f" style="margin-top:14px">À l'examen</div><div data-z="g">${(z.g || []).map((x, i) => lig('g', x, i)).join('')}</div><button type="button" class="btn sm" data-aj="g">＋ Geste</button>
+      <div class="actions" style="margin-top:16px">${id ? '<button type="button" class="btn danger" data-ret>Retirer ce bloc</button>' : ''}${base && z.perso ? '<button type="button" class="btn" data-orig>Revenir à l\'original</button>' : ''}<span class="grow"></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri">Enregistrer</button></div>`,
+      (fd, form) => {
+        const lire1 = k => [...form.querySelectorAll(`[data-l="${k}"]`)].map((d, i) => { const o = {}; d.querySelectorAll('[data-e]').forEach(t => { o[t.dataset.e] = t.value.trim(); }); const av = d.dataset.i === '' ? {} : { ...z[k][+d.dataset.i] }; delete av.p; if (d.querySelector('[data-p]').checked) o.p = 1; return { ...av, ...o }; }).filter(o => o.q);
+        const o = { l: fd.get('l').trim(), de: fd.getAll('de'), q: lire1('q'), g: lire1('g') }, n = id || 'p' + uid(); S.settings.blocs = S.settings.blocs || {};
+        S.settings.blocs[n] = base ? { ...o, plein: 0 } : { ...o, id: n, neuf: true }; save();
+      }, form => {
+        const bind = () => form.querySelectorAll('[data-sup]').forEach(x => { x.onclick = () => x.closest('.edl').remove(); }); bind();
+        form.querySelectorAll('[data-aj]').forEach(x => { x.onclick = () => { form.querySelector(`[data-z="${x.dataset.aj}"]`).insertAdjacentHTML('beforeend', lig(x.dataset.aj)); bind(); }; });
+        const fin = f => () => { f(); save(); dlg.close(); render(); };
+        const re = form.querySelector('[data-ret]'); if (re) re.onclick = fin(() => { S.settings.blocs = S.settings.blocs || {}; if (base) S.settings.blocs[id] = { retire: true }; else delete S.settings.blocs[id]; });
+        const og = form.querySelector('[data-orig]'); if (og) og.onclick = fin(() => { delete S.settings.blocs[id]; });
+      }, true);
+  }
+
   /* ---------- Actions ---------- */
   const cible = () => R.page === 'poste' ? poste(R.poste) : null;   // fiche modifiée directement, hors consultation
   const risquesDe = () => { const x = cible(); if (!x) return C.risques; x.risques = lire(x).risques; return x.risques; };
   function repondre(k, oui) {
     const x = cible() || poste(C.pid), q = metier(x.mod).q.find(z => z[0] === k); x.rep = [...(x.rep || []), k];
     const rs = risquesDe(), p = cible() ? (x.p = { ...(x.p || {}) }) : C.p, avantP = cible() ? lire(x).p : C.p, ch = q[2];
+    if (oui && q[4]) { x.blocs = [...new Set([...lire(x).blocs, q[4]])]; }
     if (oui) { q[1].split(' ').filter(Boolean).forEach(r => { if (!rs.includes(r)) rs.push(r); }); if (ch) p[ch] = ch === 'depl' && avantP.depl && !/^non/i.test(avantP.depl) ? avantP.depl + ', ' + q[3].replace(/^oui, /, '') : q[3]; }
     else if (ch && !avantP[ch]) p[ch] = 'non';
     if (!cible()) { x.p = cp(C.p); x.risques = [...C.risques]; }
@@ -504,7 +617,9 @@ const Consult = (() => {
   const A = {
     dossier: d => { voirDossier(d.id); return false; }, visite: d => { commencer(d.id); R.page = 'consult'; }, modSal: d => { salForm(d.id); return false; }, nouveauSal: () => { salForm(''); return false; },
     det: () => { C.det = !C.det; }, edit: () => { C.edit = !C.edit; }, emb: () => { C.emb = !C.emb; }, contrat: d => { C.sal.contrat = C.sal.contrat === d.k ? '' : d.k; }, toutCons: () => { C.tout = !C.tout; },
-    bloc: d => { const on = actifs().some(k => k.id === d.id); delete C.man[d.id]; if (actifs().some(k => k.id === d.id) === on) C.man[d.id] = !on; },
+    blocsTous: () => { C.blocsTous = !C.blocsTous; }, bloc: d => { const on = actifs().some(k => k.id === d.id); delete C.man[d.id]; if (actifs().some(k => k.id === d.id) === on) C.man[d.id] = !on; },
+    rep: d => { delete C.neg[d.k]; if (C.pos[d.k]) delete C.pos[d.k]; else { C.pos[d.k] = { d: '' }; delete C.complet[d.k.split('|')[0]]; } }, repNon: d => { delete C.pos[d.k]; C.neg[d.k] = !C.neg[d.k]; }, papier: () => { imprimerPapier(); return false; }, complet: d => { C.complet[d.id] = !entier(bloc(d.id)); }, toutNon: d => { const z = bloc(d.id); aDire(z).forEach(x => { C.neg[cleQ(z, x)] = true; }); }, plier: d => { C.ouvert[d.id] = C.ouvert[d.id] === false; }, blocMod: d => { blocForm(d.id); return false; }, blocRet: d => { delete S.settings.blocs[d.id]; save(); },
+    presc: d => { C.presc = C.presc.includes(d.id) ? C.presc.filter(k => k !== d.id) : [...C.presc, d.id]; }, resultat: d => { resultatForm(R.page === 'dossier' ? R.dos : C.dos, d.id); return false; },
     note: d => { C.q[d.k] = C.q[d.k] === +d.n ? '' : +d.n; }, onglet: d => { C.tab = d.k; }, copier: async () => { const p = copier(); render(); await p; }, retouche: () => { C.libre = texte(); }, auto: () => { C.libre = null; },
     copSynth: () => { presse(synthese()[0], 'Synthèse copiée.'); return false; }, copConcl: () => { presse(synthese()[1], 'Conclusion copiée.'); return false; }, amen: () => { amenForm(); return false; },
     ajRisque: d => { if (!C.risques.includes(d.k)) C.risques.push(d.k); }, retRisque: d => { const l = risquesDe(), i = l.indexOf(d.k); if (i >= 0) l.splice(i, 1); if (cible()) save(); },
@@ -527,7 +642,7 @@ const Consult = (() => {
     if (d.filtre) { F[d.filtre].q = t.value; render(); return; }
     if (d.fp && cible()) { const x = cible(); x.p = { ...(x.p || {}), [d.fp]: t.value }; save(); return; }
     if (!C || !t.closest('.cons')) return;
-    if (d.p) C.p[d.p] = t.value; else if (d.s) C.sal[d.s] = t.value; else if (d.q) { C.q[d.q] = t.value; C.rep = C.rep.filter(k => k !== d.q); } else if (t.id === 'c-libre') { C.libre = t.value; return; } else return;
+    if (d.rep) { if (C.pos[d.rep]) C.pos[d.rep].d = t.value.trim(); } else if (d.m) { C.m[d.m] = t.value.trim(); mesMaj(); } else if (d.p) C.p[d.p] = t.value; else if (d.s) C.sal[d.s] = t.value; else if (d.q) { C.q[d.q] = t.value; C.rep = C.rep.filter(k => k !== d.q); } else if (t.id === 'c-libre') { C.libre = t.value; return; } else return;
     rafraichir();
   });
   document.addEventListener('change', async ev => {
@@ -545,7 +660,7 @@ const Consult = (() => {
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'pb-in') { ev.preventDefault(); if (ajouterPense(ev.target.dataset.id) !== false) render(); } });
 
-  window.addEventListener('beforeunload', e => { if (C && !C.cop && (C.q.bien !== '' || C.q.concl || C.libre !== null)) { e.preventDefault(); e.returnValue = ''; } });   // visite commencée, trame pas encore copiée
+  window.addEventListener('beforeunload', e => { if (C && !C.cop && (C.q.bien !== '' || C.q.concl || C.libre !== null || Object.keys(C.pos).length || Object.keys(C.neg).length)) { e.preventDefault(); e.returnValue = ''; } });   // visite commencée, trame pas encore copiée
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     .b.vio{background:var(--accent-bg);color:var(--accent)} .chip.sel{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
@@ -555,7 +670,10 @@ const Consult = (() => {
     .qui{font-size:18px!important} .qui small{display:block;font-size:12.5px;font-weight:400;color:var(--muted)} .ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .ligne b{flex:1 1 220px} .detail{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)} .chips .grow{flex:1} .large{grid-column:1/-1} .cons .f textarea,.card .f textarea{min-height:54px}
     .bande{margin-top:10px;padding:9px 12px;border-radius:9px;font-size:13px;display:grid;gap:4px;justify-items:start} .bande.grise{background:#f6f7f9} .bande.orange{background:var(--amber-bg)} .bande.verte{background:var(--green-bg)} .bande.violette{background:var(--accent-bg)} .bande + .row2,.bande + .kv{margin-top:12px}
     .oui{display:flex;gap:6px;align-items:center;width:100%;padding:4px 0;border-bottom:1px solid var(--line)} .oui span{flex:1}
+    .fam{margin-top:12px} .fam>span{display:block;font-size:12.3px;font-weight:700;color:var(--muted);margin-bottom:5px}
     .ech{display:flex;gap:4px;align-items:center;margin-bottom:8px} .ech span{width:92px;flex:none;font-size:12.5px;font-weight:600;color:var(--muted)} .ech button{flex:1 1 20px;max-width:36px;height:30px;padding:0;border:1px solid var(--line);background:#fff;border-radius:7px;font-weight:600;color:var(--grey);cursor:pointer} .ech button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    .gq{border-bottom:1px solid #f0f1f4;padding:6px 0} .gq-l{display:flex;gap:8px;align-items:flex-start} .gq-l>span{flex:1} .gq small{display:block;color:var(--muted);font-size:12.3px;line-height:1.4} .gq .chip{flex:none} .gq.pos{background:var(--red-bg);margin:0 -10px;padding:7px 10px;border-radius:8px} .gq.pos .chip.sel{background:#fff;border-color:var(--red);color:var(--red)} .gq .fi{margin-top:6px} .alors{margin-top:6px;font-weight:600} .gq-t{font-size:12.3px;font-weight:700;color:var(--muted);margin:12px 0 2px} .idee{margin:0 0 8px;color:var(--grey);font-size:13.3px}
+    .bas-bloc{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap} .bloc-t{border:0;background:none;font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:0;color:var(--ink)} .reperes{margin-top:8px} .reperes summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:12.8px} .reperes .kv{margin-top:8px;font-size:13px} .rp{padding:0 0 7px;line-height:1.45} .rp i{font-style:normal;color:var(--accent);font-weight:600} .reperes a{color:var(--accent)} .bloc-p summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap} .mes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px} .edl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 24px;gap:6px;margin-bottom:6px} .edl label{grid-column:1/-1;margin:-2px 0 4px} .edl textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 7px;resize:vertical;min-width:0}
     .repris{color:var(--accent);font-weight:400;font-size:12px} .conseils label{display:block;padding:4px 0;cursor:pointer} .conseils input{accent-color:var(--accent)} .point{padding:4px 0;border-bottom:1px solid #f0f1f4;font-size:13.5px}
     .pb{display:grid;grid-template-columns:78px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid #f0f1f4} .ajout{display:flex;gap:8px;margin-top:10px}
     .txt{font-size:13.3px;line-height:1.5;background:#fbfbfd;border:1px solid var(--line);border-radius:9px;padding:11px 12px;max-height:54vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere} .txt i{font-style:normal;background:#ffe9b8;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone} .txt i.ok{background:var(--green-bg)} textarea.txt{width:100%;height:54vh;font:inherit;font-size:13.3px}
@@ -566,6 +684,7 @@ const Consult = (() => {
     .modele summary{display:grid;grid-template-columns:230px 54px 1fr;gap:10px;align-items:center;padding:8px 4px;cursor:pointer;border-bottom:1px solid #f0f1f4;list-style:none} .modele summary .b{justify-self:start} .modele[open] summary{background:var(--accent-bg)}
     .visite summary{cursor:pointer;font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)} .visite pre{font:inherit;font-size:13.3px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fbfbfd;margin:0;padding:11px 12px}
     .cle{font:600 16px/1.7 Consolas,monospace;background:#f6f7f9;border:1px solid var(--line);border-radius:9px;padding:12px 14px;overflow-wrap:anywhere;user-select:all}
+    #papier{display:none} @media print{@page{margin:11mm} .impr-papier #root,.impr-papier dialog,.impr-papier .toast{display:none!important} .impr-papier{background:#fff;height:auto} .impr-papier #papier{display:block;font-size:12.3px;line-height:1.3;color:#000} #papier h1{font-size:20px;margin:0 0 3px} #papier h2{font-size:13.5px;margin:7px 0 2px;border-bottom:1px solid #000} #papier p{margin:3px 0} #papier .p-autre{margin-top:10px;display:flex;gap:8px} #papier .p-autre i{flex:1} #papier i.court{width:80px} #papier i{display:inline-block;width:170px;border-bottom:1px solid #000;margin-right:18px} #papier .p-q{padding:2.4px 0;border-bottom:1px dotted #999;break-inside:avoid} #papier .p-q>span{display:block} #papier .p-r label{display:inline-block;white-space:nowrap;margin:1px 16px 0 0} #papier b{display:inline-block;width:11px;height:11px;border:1.3px solid #000;margin:0 5px 0 0;vertical-align:-1px} #papier .p-bas{margin-top:8px;border-top:1px solid #000;padding-top:5px}}
     @media print{.impr-cle #root,.impr-cle .actions,.impr-cle .toast{display:none!important}}
   </style>`);
 

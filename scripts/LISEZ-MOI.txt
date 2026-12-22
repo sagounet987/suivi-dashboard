@@ -47,6 +47,22 @@ CONSULTATION ET SALARIÉS
   4. « Examen fait, copier la trame », puis Ctrl+V dans votre logiciel médical. La trame est gardée
      dans le dossier, et la fiche de poste est confirmée pour les prochains salariés.
   Un modèle de métier décrit l'habituel : confirmez toujours les risques avec le salarié.
+
+BLOCS D'EXAMEN
+  Chaque risque du poste ouvre un bloc : 2 questions et 1 geste d'abord, « Tout le bloc » pour le reste.
+  - Un seul bouton (Oui, Anormal) : c'est noté normal dans la trame tant que vous ne cliquez pas.
+  - Deux boutons (Non, Oui) : rien ne s'écrit sans votre clic. « Tout demandé, rien à signaler »
+    les coche d'un coup.
+  - Une réponse anormale ouvre le bloc et affiche la conduite à tenir, qui n'est jamais copiée.
+  « Repères » : qui orienter et quand, aptitude, tableaux de MP polynésiens, conseils, sources.
+  « Examens » : Prescrire, puis Résultat ; la date du suivant est proposée et se change.
+  Fiches de poste > Blocs d'examen : modifier, retirer ou créer un bloc, imprimer le questionnaire
+  papier de la salle d'attente (embauche et SMR).
+  Ces blocs ont été rédigés et recontrôlés avec une IA (Claude), à partir des textes polynésiens et
+  des recommandations cités dans chacun. Ce sont des repères : relisez un bloc avant de vous y fier,
+  le médecin garde la décision.
+  Les points écrits « à confirmer » le sont vraiment (circuit local, laboratoire, délai CPS).
+
   Le dossier médical officiel reste celui de votre logiciel médical : collez-y chaque trame.
 
 IMPORT DE L'ACTE

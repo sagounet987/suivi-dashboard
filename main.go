@@ -47,7 +47,7 @@ var Version = "1.6.0"
 //go:embed web/index.html
 var indexHTML []byte
 
-//go:embed web/metiers.js web/consult.js
+//go:embed web/metiers.js web/blocs.js web/consult.js
 var scripts embed.FS
 
 //go:embed web/icone.ico
@@ -129,6 +129,7 @@ func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", serveIndex)
 	mux.HandleFunc("/metiers.js", serveScript)
+	mux.HandleFunc("/blocs.js", serveScript)
 	mux.HandleFunc("/consult.js", serveScript)
 	mux.HandleFunc("/favicon.ico", serveIcone)
 	mux.HandleFunc("/icone.png", serveIcone)
