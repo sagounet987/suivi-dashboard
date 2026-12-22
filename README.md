@@ -50,6 +50,7 @@ Envoyer une étiquette `vX.Y.Z` (par ex. `git tag v1.2.0 && git push origin v1.2
 | `dossiers.go`, `chiffre*.go` | Dossiers des salariés, chiffrement et clé de secours |
 | `liens.go` | Titre des liens et des vidéos YouTube déposés dans les tâches |
 | `update.go` | Mise à jour automatique depuis GitHub |
+| `remplacer.go` | Double-clic sur une version plus récente : elle prend la place de l'ancienne |
 | `web/index.html` | L'interface (aussi utilisable seule dans Chrome, en mode « dossier ») |
 | `web/consult.js` | Consultation, salariés, fiches de poste, import de la liste |
 | `web/metiers.js` | Bibliothèque des métiers et des risques |

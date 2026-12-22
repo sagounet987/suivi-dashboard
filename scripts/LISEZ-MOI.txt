@@ -12,6 +12,8 @@ INSTALLATION
   2. Double-clic sur SuiviEntreprises.exe
      - Si Windows affiche « Windows a protégé votre ordinateur » :
        Informations complémentaires > Exécuter quand même.
+     - Si une version plus ancienne est déjà sur ce PC, il propose de la remplacer : répondez Oui.
+       Vos données et vos raccourcis sont gardés. Fermez l'ancienne fenêtre si elle est restée ouverte.
      - Le logiciel s'ouvre dans sa propre fenêtre Chrome. Il n'y a plus de fenêtre noire :
        il tourne en arrière-plan, et son icône (un carnet jaune) est près de l'horloge, en bas
        à droite de l'écran (au besoin, cliquez sur la petite flèche ^ pour la voir).

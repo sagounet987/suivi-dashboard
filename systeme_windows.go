@@ -54,6 +54,17 @@ func interfaceSysteme(ouvrir func()) {
 	}, nil)
 }
 
+// Question Oui / Non, au premier plan. SUIVI_REMPLACER=1 : répond oui sans demander (essais automatiques).
+func demander(msg string) bool {
+	if os.Getenv("SUIVI_REMPLACER") == "1" {
+		return true
+	}
+	t, _ := syscall.UTF16PtrFromString("Suivi entreprises")
+	m, _ := syscall.UTF16PtrFromString(msg)
+	r, _, _ := syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10024) // MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND
+	return r == 6                                                                                                                               // IDYES
+}
+
 func messageErreur(msg string) {
 	t, _ := syscall.UTF16PtrFromString("Suivi entreprises")
 	m, _ := syscall.UTF16PtrFromString(msg)

@@ -83,15 +83,20 @@ func main() {
 		time.Sleep(250 * time.Millisecond)
 		ln, err = net.Listen("tcp", addr)
 	}
-	if err != nil {
-		// Déjà lancé ? On rouvre simplement la fenêtre.
-		if alreadyRunning() {
-			if !*noBrowser {
-				openBrowser(appURL)
-			}
-			time.Sleep(1500 * time.Millisecond)
+	// Une version plus ancienne est ouverte ou installée ailleurs : on propose de la remplacer.
+	// Même version déjà ouverte : on rouvre simplement la fenêtre.
+	if !*noBrowser {
+		var fini bool
+		if ln, fini = prendreLaPlace(ecoute(ln, err), appURL); fini {
 			return
 		}
+		if ln != nil {
+			err = nil
+		}
+	} else if err != nil && versionOuverte() != "" {
+		return
+	}
+	if err != nil {
 		fatal("Le port %d est occupé par un autre programme : %v", Port, err)
 	}
 
@@ -251,17 +256,12 @@ func guard(next http.Handler) http.Handler {
 	})
 }
 
-func alreadyRunning() bool {
-	req, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/api/info", Port), nil)
-	req.Header.Set("X-Suivi", "1")
-	c := http.Client{Timeout: 2 * time.Second}
-	res, err := c.Do(req)
+// Interface vide si le port n'a pas pu être ouvert (et non un pointeur nul dans une interface).
+func ecoute(ln net.Listener, err error) net.Listener {
 	if err != nil {
-		return false
+		return nil
 	}
-	defer res.Body.Close()
-	var info map[string]any
-	return json.NewDecoder(res.Body).Decode(&info) == nil && info["app"] == "suivi-entreprises"
+	return ln
 }
 
 /* ---------------- Pages & API ---------------- */
@@ -360,6 +360,12 @@ func apiData(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer tx.Rollback()
+		// Fenêtre restée ouverte depuis une autre version : elle ne connaît pas toutes les données,
+		// son enregistrement en effacerait.
+		if r.Header.Get("X-Rev") != "" && r.Header.Get("X-App") != Version {
+			http.Error(w, "cette fenêtre est celle d'une ancienne version. Fermez-la et rouvrez Suivi entreprises.", http.StatusUpgradeRequired)
+			return
+		}
 		// La fenêtre annonce la révision qu'elle a lue (X-Rev). Si les données ont été enregistrées
 		// entre-temps par une autre fenêtre, on refuse : sinon ses ajouts seraient écrasés.
 		var rev int64
@@ -656,17 +662,13 @@ func openBrowser(u string) {
 // Note l'emplacement du programme pour que le script import-acte.ps1 puisse le lancer
 // s'il est fermé (%APPDATA%\SuiviEntreprises\appli.txt).
 func rememberExePath() {
-	exe, err := os.Executable()
-	if err != nil {
+	exe, d := monChemin(), dossierConfig()
+	if exe == "" || d == "" {
 		return
 	}
-	cfg, err := os.UserConfigDir()
-	if err != nil {
-		return
-	}
-	d := filepath.Join(cfg, "SuiviEntreprises")
 	if os.MkdirAll(d, 0o700) == nil {
 		os.WriteFile(filepath.Join(d, "appli.txt"), []byte(exe), 0o600)
+		os.WriteFile(filepath.Join(d, "appli-version.txt"), []byte(Version), 0o600)
 	}
 }
 

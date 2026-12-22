@@ -372,7 +372,7 @@ const Store = { mode: null, dir: null, info: null };
 let Maj = null;   // mise à jour disponible (version application)
 /* Mode « appli » (SuiviEntreprises.exe) : tout passe par le petit serveur local, base SQLite. */
 async function api(method, path, body, headers = {}) {
-  const r = await fetch(path, { method, body, headers: { 'X-Suivi': '1', ...headers } });
+  const r = await fetch(path, { method, body, headers: { 'X-Suivi': '1', 'X-App': Store.version || '', ...headers } });
   if (!r.ok) { const e = new Error((await r.text()).trim() || r.statusText); e.status = r.status; throw e; }
   return r;
 }
@@ -458,7 +458,7 @@ function save() {
 /* Plusieurs fenêtres ouvertes : en revenant sur celle-ci, on recharge si une autre a enregistré entre-temps. */
 async function syncRev() {
   if (Store.mode !== 'api' || !S || pending || dlg.open || R.openT) return;
-  try { const i = await detectApi(); if (i && i.rev !== Store.rev && !pending) { await loadData(); render(); } } catch (e) { console.warn(e); }
+  try { const i = await detectApi(); if (i && i.version !== Store.version && !pending) { location.reload(); return; } if (i && i.rev !== Store.rev && !pending) { await loadData(); render(); } } catch (e) { console.warn(e); }
 }
 window.addEventListener('focus', syncRev);
 async function doSave() {
@@ -1049,7 +1049,7 @@ function render1() {
     </div>
     <div class="side-bottom">
       <button class="side-item ${R.page === 'settings' ? 'on' : ''}" data-act="go" data-page="settings">⚙️ <span class="nm">Réglages</span></button>
-      <div class="small muted">${Store.mode === 'api' ? '🗄️ Base locale (ce PC)' : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
+      <div class="small muted">${Store.mode === 'api' ? `🗄️ Base locale (ce PC)${Store.version ? ' · v' + esc(Store.version) : ''}` : Store.mode === 'dir' ? `📁 ${esc(Store.dir.name)}` : '💾 Stockage du navigateur'}</div>
     </div>
   </aside>
   <main><div class="wrap">${avecDossiers() && Consult.pages[R.page] ? Consult.pages[R.page]() : R.page === 'ent' && ent(R.ent) ? pageEnt() : R.page === 'search' ? pageSearch() : R.page === 'settings' ? pageSettings() : R.page === 'bord' ? pageBord()
@@ -2709,7 +2709,7 @@ async function chooseDir(switching) {
 async function start() {
   const info = await detectApi();
   if (info) {
-    Store.mode = 'api'; Store.info = info;
+    Store.mode = 'api'; Store.info = info; Store.version = info.version;   // version de cette fenêtre, même si le logiciel change derrière
     await loadData(); if (avecDossiers()) await Consult.charger();
     if (!S.entreprises.length && !S.events.length) showApiWelcome(); else { render(); checkArrivees(); }
     setTimeout(() => checkMaj(false), 2500);

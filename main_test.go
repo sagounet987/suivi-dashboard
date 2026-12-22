@@ -71,18 +71,22 @@ func TestRevisionDesDonnees(t *testing.T) {
 	if c != 204 || h.Get("X-Rev") != "0" {
 		t.Fatalf("base vide : %d rev=%q", c, h.Get("X-Rev"))
 	}
-	if c, b, _ := appel(t, srv, "PUT", "/api/data", `{"a":1}`, map[string]string{"X-Rev": "0"}); c != 200 || !strings.Contains(b, `"rev":1`) {
+	if c, b, _ := appel(t, srv, "PUT", "/api/data", `{"a":1}`, map[string]string{"X-Rev": "0", "X-App": Version}); c != 200 || !strings.Contains(b, `"rev":1`) {
 		t.Fatalf("premier enregistrement : %d %s", c, b)
 	}
-	if c, _, _ := appel(t, srv, "PUT", "/api/data", `{"a":2}`, map[string]string{"X-Rev": "0"}); c != 409 {
+	if c, _, _ := appel(t, srv, "PUT", "/api/data", `{"a":2}`, map[string]string{"X-Rev": "0", "X-App": Version}); c != 409 {
 		t.Errorf("fenêtre en retard : %d, attendu 409", c)
 	}
-	if c, _, _ := appel(t, srv, "PUT", "/api/data", `{"a":3}`, map[string]string{"X-Rev": "1"}); c != 200 {
+	if c, _, _ := appel(t, srv, "PUT", "/api/data", `{"a":3}`, map[string]string{"X-Rev": "1", "X-App": Version}); c != 200 {
 		t.Errorf("fenêtre à jour : %d, attendu 200", c)
 	}
 	c, b, h := appel(t, srv, "GET", "/api/data", "", nil)
 	if c != 200 || b != `{"a":3}` || h.Get("X-Rev") != "2" {
 		t.Errorf("relecture : %d %s rev=%s", c, b, h.Get("X-Rev"))
+	}
+	// fenêtre restée ouverte depuis une ancienne version : elle ne doit rien enregistrer
+	if c, _, _ := appel(t, srv, "PUT", "/api/data", `{"a":9}`, map[string]string{"X-Rev": "2"}); c != http.StatusUpgradeRequired {
+		t.Errorf("fenêtre d'une ancienne version : %d", c)
 	}
 	if c, _, _ := appel(t, srv, "PUT", "/api/data", `pas du json`, nil); c != 400 {
 		t.Errorf("JSON invalide : %d, attendu 400", c)

@@ -31,6 +31,8 @@ func interfaceSysteme(ouvrir func()) {
 	}
 }
 
+func demander(string) bool { return os.Getenv("SUIVI_REMPLACER") == "1" }
+
 func messageErreur(msg string) { fmt.Fprintln(os.Stderr, "✗", msg) }
 
 func demarrageActif() bool { return false }

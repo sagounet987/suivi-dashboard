@@ -211,28 +211,12 @@ func installerMaj() (string, error) {
 	if len(nouveau) < 1<<20 || !bytes.HasPrefix(nouveau, []byte("MZ")) {
 		return "", errors.New("le programme téléchargé n'est pas valide")
 	}
-	exe, err := os.Executable()
-	if err != nil {
+	exe := monChemin()
+	if exe == "" {
+		return "", errors.New("emplacement du programme introuvable")
+	}
+	if err := poser(exe, fichiers); err != nil {
 		return "", err
-	}
-	if p, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = p
-	}
-	dir := filepath.Dir(exe)
-	ancien := exe + ".old"
-	os.Remove(ancien)
-	if err := os.Rename(exe, ancien); err != nil {
-		return "", fmt.Errorf("impossible de remplacer le programme : %w", err)
-	}
-	if err := os.WriteFile(exe, nouveau, 0o755); err != nil {
-		os.Rename(ancien, exe) // on remet l'ancienne version
-		return "", fmt.Errorf("impossible d'écrire la nouvelle version : %w", err)
-	}
-	noms := map[string]string{"import-acte.ps1": "import-acte.ps1", "lancer-import.bat": "lancer-import.bat", "lisez-moi.txt": "LISEZ-MOI.txt"}
-	for k, nom := range noms {
-		if b, ok := fichiers[k]; ok {
-			os.WriteFile(filepath.Join(dir, nom), b, 0o644)
-		}
 	}
 	return exe, nil
 }

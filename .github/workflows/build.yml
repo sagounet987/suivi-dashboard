@@ -33,6 +33,30 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD\scripts\import-acte.ps1", [ref]$t, [ref]$e) | Out-Null
           $e | ForEach-Object { Write-Host "$($_.Extent.StartLineNumber) : $($_.Message)" }
           if ($e.Count) { exit 1 }
+      # Le cas réel : la version publiée tourne en arrière-plan, on double-clique sur la nouvelle
+      - name: Remplacement d'une ancienne version ouverte
+        shell: powershell
+        env:
+          SUIVI_REMPLACER: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Info { try { Invoke-RestMethod http://127.0.0.1:8642/api/info -Headers @{ 'X-Suivi' = '1' } -TimeoutSec 3 } catch { $null } }
+          function Attendre($v) { foreach ($i in 1..40) { $x = Info; if ($x -and $x.version -eq $v) { return $x }; Start-Sleep -Milliseconds 500 }; throw "version $v attendue, trouvé : $((Info).version)" }
+          Invoke-WebRequest https://github.com/sagounet987/suivi-dashboard/releases/download/v1.5.0/SuiviEntreprises.zip -OutFile ancien.zip
+          Expand-Archive ancien.zip ancien
+          New-Item -ItemType Directory nouveau | Out-Null
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=99.0.0" -o nouveau\SuiviEntreprises.exe .
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process ancien\SuiviEntreprises.exe -ArgumentList '-no-browser'
+          Attendre '1.5.0' | Out-Null
+          Start-Process nouveau\SuiviEntreprises.exe
+          Attendre '99.0.0' | Out-Null
+          $p = (Get-Process SuiviEntreprises).Path
+          Write-Host "Programme en cours : $p"
+          if ($p -notlike '*\ancien\SuiviEntreprises.exe') { throw "remplacement ailleurs que prévu" }
+          if ((Get-FileHash ancien\SuiviEntreprises.exe).Hash -ne (Get-FileHash nouveau\SuiviEntreprises.exe).Hash) { throw "programme non remplacé" }
+          if ((Get-FileHash ancien\import-acte.ps1).Hash -ne (Get-FileHash scripts\import-acte.ps1).Hash) { throw "script non remplacé" }
+          Invoke-RestMethod http://127.0.0.1:8642/api/quitter -Method Post -Headers @{ 'X-Suivi' = '1' } | Out-Null
   build:
     needs: windows
     runs-on: ubuntu-latest
